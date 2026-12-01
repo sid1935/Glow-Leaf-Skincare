@@ -16,7 +16,7 @@ Emails are recorded in the outbox (not delivered). Subjects: `[INV-001] ...`, `E
 ## Env vars
 - `OPENROUTER_API_KEY` (or `ANTHROPIC_API_KEY` holding an OpenRouter key); reply classifier, regex fallback if unset. Optional `OPENROUTER_MODEL`.
 - `DATABASE_URL` (Neon Postgres; Vercel's Neon integration sets it). In-memory if unset (local only).
-- Real email (optional, off by default): `EMAIL_FROM` ("Name <addr@x.com>") plus `BREVO_API_KEY` (verified sender, no domain needed) or `RESEND_API_KEY` (verified domain). Reserved test domains (example.com, .test ...) are never sent to.
+- Real email (optional, off by default, Gmail SMTP): `GMAIL_USER` (your Gmail address) and `GMAIL_APP_PASSWORD` (16-character Google App Password). Optional `EMAIL_FROM` = display name only. Reserved test domains (example.com, .test ...) are never sent to.
 - Optional `REMIND_AFTER_MIN` / `GIVEUP_AFTER_MIN` (default 30 / 30).
 
 ## Dev

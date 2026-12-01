@@ -169,42 +169,23 @@ test('hostile tone and Hinglish are understood by the fallback', () => {
   assert.equal(heuristic('no other skincare brands for 3 months').intent, 'special_request');
 });
 
-test('real delivery sends to real addresses only, never to reserved test domains', async () => {
-  const calls = [];
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async (url, o) => { calls.push(JSON.parse(o.body)); return { ok: true, status: 200 }; };
-  process.env.RESEND_API_KEY = 'k'; process.env.EMAIL_FROM = 'Glowleaf <hi@glowleaf.test>';
+test('Gmail delivery: real addresses sent from the Gmail account, reserved test domains skipped', async () => {
+  const sent = [];
+  globalThis.__mailTransport = { sendMail: async (o) => { if (/fail@/.test(o.to)) throw new Error('boom'); sent.push(o); } };
+  process.env.GMAIL_USER = 'me@gmail.com'; process.env.EMAIL_FROM = 'Glowleaf Team <other@x.com>';
   try {
-    const c = [creators[0], ['C100', 'Real', 'real.person@gmail.com', 'x', 1000, 2000], ['C101', 'Fake', 'fake@example.com', 'x', 1000, 2000]];
-    const run = (await up(xlsx(c, [inv('INV-050', 'C100', 'boss@gmail.com'), inv('INV-051', 'C101', 'boss@gmail.com')]))).json;
-    assert.deepEqual(calls.map((x) => x.to), ['real.person@gmail.com']);
-    assert.equal(calls[0].from, 'Glowleaf <hi@glowleaf.test>');
-    assert.ok(run.outbox.find((m) => m.to === 'real.person@gmail.com').sent);
-    assert.match(run.outbox.find((m) => m.to === 'fake@example.com').error, /reserved/);
+    const c = [creators[0], ['C100', 'Real', 'real.person@gmail.com', 'x', 1000, 2000], ['C101', 'Fake', 'fake@example.com', 'x', 1000, 2000], ['C102', 'Bad', 'fail@gmail.com', 'x', 1000, 2000]];
+    const run = (await up(xlsx(c, [inv('INV-060', 'C100', 'boss@gmail.com'), inv('INV-061', 'C101', 'boss@gmail.com'), inv('INV-062', 'C102', 'boss@gmail.com')]))).json;
+    assert.equal(run.errors.length, 0); // a failing send must not break the run
+    assert.deepEqual(sent.map((o) => o.to), ['real.person@gmail.com']);
+    assert.deepEqual(sent[0].from, { name: 'Glowleaf Team', address: 'me@gmail.com' });
+    assert.match(sent[0].subject, /^\[INV-060\]/);
+    const by = (to) => run.outbox.find((m) => m.to === to);
+    assert.ok(by('real.person@gmail.com').sent);
+    assert.match(by('fake@example.com').error, /reserved/);
+    assert.match(by('fail@gmail.com').error, /send failed: boom/);
+    assert.ok(!(await call(demoApi, 'POST')).json.outbox.some((m) => m.sent)); // demo never sends
   } finally {
-    globalThis.fetch = realFetch; delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM;
-  }
-});
-
-test('Brevo delivery: sender parsed from EMAIL_FROM, api-key header, reserved domains skipped', async () => {
-  const calls = [];
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async (url, o) => { calls.push({ url, key: o.headers['api-key'], body: JSON.parse(o.body) }); return { ok: true, status: 201 }; };
-  process.env.BREVO_API_KEY = 'bk'; process.env.EMAIL_FROM = 'Glowleaf Team <me@gmail.com>';
-  try {
-    const c = [creators[0], ['C100', 'Real', 'real.person@gmail.com', 'x', 1000, 2000], ['C101', 'Fake', 'fake@example.com', 'x', 1000, 2000]];
-    await up(xlsx(c, [inv('INV-060', 'C100', 'boss@gmail.com'), inv('INV-061', 'C101', 'boss@gmail.com')]));
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, 'https://api.brevo.com/v3/smtp/email');
-    assert.equal(calls[0].key, 'bk');
-    assert.deepEqual(calls[0].body.sender, { email: 'me@gmail.com', name: 'Glowleaf Team' });
-    assert.deepEqual(calls[0].body.to, [{ email: 'real.person@gmail.com' }]);
-    assert.match(calls[0].body.subject, /^\[INV-060\]/);
-    process.env.EMAIL_FROM = 'bare@gmail.com';
-    calls.length = 0;
-    await up(xlsx(c, [inv('INV-062', 'C100', 'boss@gmail.com')]));
-    assert.deepEqual(calls[0].body.sender, { email: 'bare@gmail.com' });
-  } finally {
-    globalThis.fetch = realFetch; delete process.env.BREVO_API_KEY; delete process.env.EMAIL_FROM;
+    delete globalThis.__mailTransport; delete process.env.GMAIL_USER; delete process.env.EMAIL_FROM;
   }
 });
