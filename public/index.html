@@ -5,160 +5,292 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Glowleaf Creator Outreach</title>
 <style>
-  :root{--g:#2e7d4f;--ink:#1d2b22;--mut:#5d6b63;--line:#dfe6e1;--bg:#f6f9f7;--card:#fff}
+  :root{--g:#2e7d4f;--ink:#1d2b22;--mut:#5d6b63;--line:#dfe6e1;--bg:#f4f8f5;--card:#fff;--soft:#eef4f0;
+    --c-conf:#2e9d5f;--c-dec:#d9534f;--c-nr:#9aa5a0;--c-esc:#e8a317;--c-pen:#3b7ddd}
+  @media (prefers-color-scheme:dark){:root{--g:#52c07f;--ink:#e6efe9;--mut:#9fb0a6;--line:#2c3a32;--bg:#101712;--card:#17211b;--soft:#1e2b23}}
   *{box-sizing:border-box} body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
-  main{max-width:1000px;margin:0 auto;padding:1.2rem 1rem 3rem}
-  h1{margin:.2rem 0} h2{font-size:1.05rem;margin:0 0 .6rem} .sub{color:var(--mut);margin:0 0 1rem}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin:1rem 0}
-  button,.btn{background:var(--g);color:#fff;border:0;border-radius:6px;padding:.45rem .9rem;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
-  button.alt,.btn.alt{background:#fff;color:var(--g);border:1px solid var(--g)} button.bad{background:#b3261e}
-  input,select,textarea{font:inherit;padding:.4rem;max-width:100%;border:1px solid var(--line);border-radius:6px} textarea{width:100%}
+  header{padding:1rem 1rem 0;max-width:1100px;margin:0 auto} header h1{margin:0;font-size:1.4rem}
+  header p{margin:.1rem 0 .8rem;color:var(--mut)}
+  nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+  nav .in{max-width:1100px;margin:0 auto;display:flex;gap:.2rem;overflow-x:auto;padding:0 1rem}
+  nav button{background:none;color:var(--mut);border:0;border-bottom:3px solid transparent;border-radius:0;padding:.6rem .8rem;white-space:nowrap;cursor:pointer;font:inherit}
+  nav button.on{color:var(--g);border-color:var(--g);font-weight:600}
+  main{max-width:1100px;margin:0 auto;padding:1rem 1rem 3rem}
+  section{display:none} section.on{display:block}
+  h2{font-size:1.15rem;margin:.2rem 0 .3rem} h3{font-size:.8rem;margin:0 0 .5rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  .lead{color:var(--mut);margin:0 0 1rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
+  .grid{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .span2{grid-column:span 2} @media(max-width:620px){.span2{grid-column:auto}}
+  .big{font-size:1.9rem;font-weight:700;line-height:1.1} .mut{color:var(--mut)} .err{color:#d9534f}
+  .kv{display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;border-bottom:1px dashed var(--line)} .kv:last-child{border:0}
+  button,.btn{background:var(--g);color:#fff;border:0;border-radius:8px;padding:.5rem 1rem;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
+  @media (prefers-color-scheme:dark){button,.btn{color:#08210f}}
+  button.alt,.btn.alt{background:transparent;color:var(--g);border:1px solid var(--g)} button.bad{background:#c0392b;color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input,select,textarea{font:inherit;padding:.5rem;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)} textarea{width:100%}
   .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem}
-  .stat{background:var(--bg);border-radius:8px;padding:.6rem .8rem} .stat b{display:block;font-size:1.3rem}
-  .stat span{color:var(--mut);font-size:.8rem}
-  table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
-  .pill{display:inline-block;border-radius:99px;padding:.05rem .6rem;font-size:.8rem;font-weight:600}
-  .CONFIRMED{background:#d8f0e0;color:#14532d}.DECLINED{background:#fde2e0;color:#8a1c14}
-  .NO_RESPONSE{background:#eceeed;color:#444}.ESCALATED{background:#fff0c9;color:#7a5200}.PENDING{background:#dbe9ff;color:#1d4ea0}
-  details{margin:.2rem 0} summary{cursor:pointer;color:var(--g)}
+  .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--soft);margin:.4rem 0}
+  .bar i{display:block;height:100%} .legend{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:.85rem}
+  .dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.3rem}
+  .CONFIRMED{--c:var(--c-conf)}.DECLINED{--c:var(--c-dec)}.NO_RESPONSE{--c:var(--c-nr)}.ESCALATED{--c:var(--c-esc)}.PENDING{--c:var(--c-pen)}
+  .pill{display:inline-block;border-radius:99px;padding:.05rem .6rem;font-size:.78rem;font-weight:600;color:var(--c);border:1px solid var(--c)}
+  .tbl{overflow-x:auto} table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid var(--line);padding:.45rem .5rem;text-align:left;vertical-align:top}
+  th{color:var(--mut);font-size:.8rem;font-weight:600}
+  details summary{cursor:pointer;color:var(--g)}
   .ev{border-left:3px solid var(--g);padding-left:.6rem;margin:.4rem 0} .ev small{color:var(--mut);display:block}
-  .mail{border-left:3px solid var(--line);padding-left:.6rem;margin:.5rem 0;white-space:pre-wrap;font-size:.9rem}
-  .err{color:#b3261e} .mut{color:var(--mut)} .demo{background:#fff0c9;border-radius:6px;padding:.3rem .6rem;display:inline-block}
-  .esc{border:1px solid #f0d58a;background:#fffaf0;border-radius:8px;padding:.7rem;margin:.5rem 0}
+  .mail{border-left:3px solid var(--line);padding-left:.6rem;margin:.5rem 0;white-space:pre-wrap;font-size:.9rem;overflow-wrap:anywhere}
+  .esc{border:1px solid var(--c-esc);border-radius:10px;padding:.7rem;margin:.6rem 0}
+  .tag{background:var(--soft);border-radius:6px;padding:.05rem .45rem;font-size:.78rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+  .chip{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:.2rem .7rem;font-size:.85rem}
+  .empty{text-align:center;padding:2rem 1rem;color:var(--mut)}
+  .demo{border:1px solid var(--c-esc);border-radius:6px;padding:.1rem .6rem;font-size:.8rem}
 </style>
 </head>
 <body>
+<header>
+  <h1>Glowleaf Creator Outreach</h1>
+  <p>Lock creator collaborations within each creator's approved fee.</p>
+</header>
+<nav><div class="in" id="tabs"></div></nav>
+
 <main>
-<h1>Glowleaf Creator Outreach</h1>
-<p class="sub">Upload a campaign roster and let the system lock creator deals within each creator's approved fee.</p>
+<section id="s-dash"></section>
 
-<div class="card">
-  <div class="row">
-    <input type="file" id="file" accept=".xlsx">
-    <button id="up">Upload &amp; start outreach</button>
-    <span class="mut">or</span>
-    <button class="alt" id="demo">Load sample data</button>
-  </div>
-  <div id="msg"></div>
-</div>
-
-<div id="board" hidden>
+<section id="s-upload">
+  <h2>Upload a roster</h2>
+  <p class="lead">An .xlsx file with a <b>Creators</b> sheet (creator_id, name, email, niche, standard_fee, max_fee) and an <b>Invitations</b> sheet (invite_id, creator_id, campaign, deliverables, post_deadline, manager_email). Nothing is sent to creators if the file has a problem.</p>
   <div class="card">
-    <div class="row"><h2 style="margin:0">Run <span id="rid"></span></h2><span id="state"></span><span id="demotag" class="demo" hidden>sample data, nothing real sent</span>
-      <span style="flex:1"></span><a class="btn alt" id="csv" href="#">Export CSV</a></div>
-    <div class="stats" id="stats" style="margin-top:.8rem"></div>
+    <div class="row"><input type="file" id="file" accept=".xlsx"><button id="up">Upload &amp; start outreach</button></div>
+    <p class="mut">No file handy? Load a scripted sample campaign that shows every outcome. Nothing real is sent.</p>
+    <button class="alt" id="demo">Load sample data</button>
+    <div id="msg"></div>
   </div>
+</section>
 
-  <div class="card"><h2>Invitations</h2>
-    <p class="mut" style="margin-top:0">Open a row to see its timeline, the rule behind each step, and the email thread.</p>
-    <div id="invites"></div></div>
+<section id="s-inv"></section>
+<section id="s-esc"></section>
+<section id="s-save"></section>
 
-  <div class="card"><h2>Escalation inbox <span class="mut" id="ecount"></span></h2><div id="esc"></div></div>
+<section id="s-reply">
+  <h2>Simulate a creator reply</h2>
+  <p class="lead">Creators reply by email; this box stands in for that. Try English, Hinglish, a fee ask, a special request or an angry message.</p>
+  <div class="card">
+    <div class="row"><select id="inv"></select><button class="alt" id="tick">Skip time (reminder, then no response)</button></div>
+    <div class="chips" id="chips"></div>
+    <textarea id="body" rows="3" placeholder="Type a creator's reply"></textarea>
+    <p><button id="send">Send reply</button> <span id="rmsg" class="mut"></span></p>
+  </div>
+</section>
 
-  <div class="card"><h2>Simulate a creator reply</h2>
-    <div class="row"><select id="inv"></select>
-    <button class="alt" id="tick">Skip time (reminder / no response)</button></div>
-    <textarea id="body" rows="2" placeholder="e.g. Sounds good, I'll do it for 12000  ·  haan theek hai  ·  I need exclusivity"></textarea>
-    <button id="send">Send reply</button></div>
+<section id="s-checks"></section>
+<section id="s-mail"></section>
 
-  <div class="card"><h2>All emails sent</h2><div id="outbox"></div></div>
-</div>
+<section id="s-hist">
+  <h2>History</h2>
+  <p class="lead">Past runs, and how any one creator has negotiated across them.</p>
+  <div class="card"><div class="row"><input id="cid" placeholder="Creator ID, e.g. C001"><button class="alt" id="hbtn">Show creator history</button></div><div id="hcreator" class="tbl"></div></div>
+  <div class="card" style="margin-top:.8rem"><h3>Past runs</h3><div id="hruns" class="tbl"></div></div>
+</section>
 
-<div class="card"><h2>History</h2>
-  <div class="row"><input id="cid" placeholder="Creator ID, e.g. C001"><button class="alt" id="hbtn">Show creator history</button><button class="alt" id="hall">Past runs</button></div>
-  <div id="hist" class="mut"></div></div>
+<section id="s-export"></section>
 </main>
 
 <script>
-let runId = null, last = null;
+const TABS = [['dash', 'Dashboard'], ['upload', 'Upload'], ['inv', 'Invitations'], ['esc', 'Escalations'], ['save', 'Savings'],
+  ['reply', 'Replies'], ['checks', 'Reply checks'], ['mail', 'Emails'], ['hist', 'History'], ['export', 'Export']];
+const CHIPS = ['Sounds good, I\'m in', 'Could you do 12k?', 'I want 20000', 'haan theek hai, ho jayega', 'I need exclusivity for 6 months',
+  'Can I reuse the content in my own ads?', 'hmm let me think', 'Please stop emailing me', 'This is a scam, I will call my lawyer'];
+const STATUS = ['CONFIRMED', 'ESCALATED', 'PENDING', 'DECLINED', 'NO_RESPONSE'];
+const LABEL = { CONFIRMED: 'Confirmed', ESCALATED: 'Escalated', PENDING: 'Still chasing', DECLINED: 'Declined', NO_RESPONSE: 'No response' };
+const COLOR = { CONFIRMED: 'var(--c-conf)', ESCALATED: 'var(--c-esc)', PENDING: 'var(--c-pen)', DECLINED: 'var(--c-dec)', NO_RESPONSE: 'var(--c-nr)' };
+
+let runId = null, last = null, hist = [];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
-const pill = (s) => `<span class="pill ${esc(s)}">${esc(s)}</span>`;
-const t = (s) => new Date(s).toLocaleTimeString();
+const pill = (s) => `<span class="pill ${esc(s)}">${esc(LABEL[s] || s)}</span>`;
+const tm = (s) => new Date(s).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const kv = (k, v) => `<div class="kv"><span class="mut">${k}</span><b>${v}</b></div>`;
+const empty = (msg) => `<div class="card empty">${msg}<br><br><button data-go="upload">Upload a roster</button> <button class="alt" id="demo2" data-demo>Load sample data</button></div>`;
+const bar = (parts) => { const tot = parts.reduce((a, p) => a + p.n, 0) || 1; return `<div class="bar" role="img">${parts.map((p) => p.n ? `<i style="width:${p.n / tot * 100}%;background:${p.c}" title="${esc(p.l)}: ${p.n}"></i>` : '').join('')}</div>`; };
+const legend = (parts) => `<div class="legend">${parts.map((p) => `<span><span class="dot" style="background:${p.c}"></span>${esc(p.l)} <b>${p.n}</b></span>`).join('')}</div>`;
 
-function render(d) {
-  last = d; runId = d.run_id;
-  $('board').hidden = false;
-  $('rid').textContent = d.run_id.slice(0, 8);
-  $('state').textContent = d.done ? 'all invitations dealt with' : 'in progress';
-  $('demotag').hidden = !d.demo;
-  $('csv').href = '/api/export?run_id=' + d.run_id;
-  const s = d.stats;
-  $('stats').innerHTML = [
-    [s.confirmed + '/' + s.invites, 'confirmed'], [s.escalated, 'need your decision'], [s.pending, 'still chasing'],
-    [s.declined + s.no_response, 'declined / no response'], [inr(s.confirmed_spend), 'confirmed spend'],
-    [inr(s.approved_budget), 'approved budget (max)'], [inr(s.saved_vs_max), 'saved vs max on confirmed'],
-    [s.at_or_below_standard + ' / ' + s.above_standard, 'at-or-below / above standard fee'],
-  ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+// ---- derived data ----
+const replies = (d) => d.invites.flatMap((i) => i.events.filter((e) => e.why?.startsWith('Read as: ')).map((e) => ({
+  invite: i.invite_id, creator: i.creator, at: e.at, text: e.what.replace(/^Creator replied: "/, '').replace(/"$/, ''), read: e.why.replace('Read as: ', ''), i })));
+const kind = (s) => s.startsWith('asked for') ? 'fee ask' : s.replace('_', ' ');
+const hinglish = (s) => /[ऀ-ॿ]|\b(haan|han ji|theek|thik|chalega|ho jayega|nahi|nahin|bilkul|mat bhejo|kar do|karo)\b/i.test(s);
+const mailKind = (m) => m.subject.startsWith('ESCALATION') ? 'escalation' : m.subject === 'Creator outreach summary' ? 'summary' : /Reminder:/.test(m.subject) ? 'reminder' : /Collaboration offer/.test(m.subject) ? 'offer' : m.subject.includes('rejected') ? 'file error' : 'reply';
+const mailState = (m) => m.sent ? 'delivered' : m.error ? (m.error.startsWith('skipped') ? 'skipped (test address)' : 'failed') : 'recorded only';
 
-  $('invites').innerHTML = `<table><thead><tr><th>Invite</th><th>Creator</th><th>Status</th><th>Fee</th><th>Standard / max</th></tr></thead><tbody>` +
-    d.invites.map((i) => `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.creator)}</td><td>${pill(i.status)}</td><td>${i.fee ?? '-'}</td><td>${inr(i.standard_fee)} / ${inr(i.max_fee)}</td></tr>
-    <tr><td colspan="5"><details><summary>Timeline &amp; thread</summary>` +
-    i.events.map((e) => `<div class="ev">${esc(e.what)}<small>${t(e.at)}${e.why ? ' · why: ' + esc(e.why) : ''}</small></div>`).join('') +
-    d.outbox.filter((m) => m.subject.includes('[' + i.invite_id + ']')).map((m) => `<div class="mail"><b>${esc(m.subject)}</b> <span class="mut">→ ${esc(m.to)}</span>\n${esc(m.body)}</div>`).join('') +
-    `</details></td></tr>`).join('') + `</tbody></table>`;
-
-  const esc_ = d.invites.filter((i) => i.status === 'ESCALATED');
-  $('ecount').textContent = esc_.length ? `(${esc_.filter((i) => !i.resolution).length} open)` : '';
-  $('esc').innerHTML = esc_.length ? esc_.map((i) => `<div class="esc"><b>${esc(i.invite_id)} · ${esc(i.creator)}</b> <span class="mut">${esc(i.escalation?.reason)}</span>
-    <div class="mail">${esc(i.escalation?.message)}</div>` + (i.resolution
-      ? `<span class="pill CONFIRMED">${i.resolution.decision}d</span> ${esc(i.resolution.note)}`
-      : `<input id="n-${esc(i.invite_id)}" placeholder="Optional note to the creator" size="30">
-         <button data-r="approve" data-i="${esc(i.invite_id)}">Approve</button> <button class="bad" data-r="decline" data-i="${esc(i.invite_id)}">Decline</button>`) + `</div>`).join('')
-    : '<span class="mut">Nothing needs your decision.</span>';
-
-  const sel = $('inv'), keep = sel.value;
-  sel.innerHTML = d.invites.map((i) => `<option>${esc(i.invite_id)}</option>`).join('');
-  if (keep) sel.value = keep;
-  $('outbox').innerHTML = d.outbox.map((m) => `<div class="mail"><b>${esc(m.subject)}</b> <span class="mut">→ ${esc(m.to)}${m.sent ? ' · delivered' : ''}${m.error ? ' · ' + esc(m.error) : ''}</span>\n${esc(m.body)}</div>`).join('');
+// ---- renderers ----
+function dash(d) {
+  if (!d) return $('s-dash').innerHTML = `<h2>Dashboard</h2>${empty('No campaign yet.')}`;
+  const s = d.stats, parts = STATUS.map((k) => ({ l: LABEL[k], n: s[k.toLowerCase()] ?? 0, c: COLOR[k] }));
+  const open = d.invites.filter((i) => i.status === 'ESCALATED' && !i.resolution);
+  const rs = replies(d), by = {}; rs.forEach((r) => by[kind(r.read)] = (by[kind(r.read)] || 0) + 1);
+  const states = {}; d.outbox.forEach((m) => states[mailState(m)] = (states[mailState(m)] || 0) + 1);
+  const acts = d.invites.flatMap((i) => i.events.map((e) => ({ ...e, id: i.invite_id }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 7);
+  const resolved = s.invites - s.pending;
+  $('s-dash').innerHTML = `<h2>Dashboard ${d.demo ? '<span class="demo">sample data</span>' : ''}</h2>
+  <p class="lead">Run ${esc(d.run_id.slice(0, 8))} · ${d.done ? 'every invitation is dealt with' : 'still working'}</p>
+  <div class="grid">
+    <div class="card"><h3>Progress</h3><div class="big">${resolved}/${s.invites}</div><span class="mut">invitations dealt with</span>
+      ${bar([{ l: 'done', n: resolved, c: 'var(--g)' }, { l: 'open', n: s.pending, c: 'var(--line)' }])}</div>
+    <div class="card"><h3>Confirmed</h3><div class="big">${s.confirmed}</div><span class="mut">deals locked · ${inr(s.confirmed_spend)} total</span></div>
+    <div class="card"><h3>Needs your decision</h3><div class="big">${open.length}</div><span class="mut">open escalations</span><br><br><button class="alt" data-go="esc">Open inbox</button></div>
+    <div class="card span2"><h3>Outcomes</h3>${bar(parts)}${legend(parts)}</div>
+    <div class="card"><h3>Money</h3>${kv('Approved budget (max)', inr(s.approved_budget))}${kv('Confirmed spend', inr(s.confirmed_spend))}${kv('Saved vs max', inr(s.saved_vs_max))}${kv('At/below standard', s.at_or_below_standard)}${kv('Above standard', s.above_standard)}</div>
+    <div class="card"><h3>Emails</h3>${kv('Total', d.outbox.length)}${Object.entries(states).map(([k, v]) => kv(esc(k), v)).join('')}</div>
+    <div class="card"><h3>Reply checks</h3>${Object.keys(by).length ? Object.entries(by).map(([k, v]) => kv(esc(k), v)).join('') : '<span class="mut">No replies yet.</span>'}${kv('In Hinglish/Hindi', rs.filter((r) => hinglish(r.text)).length)}</div>
+    <div class="card span2"><h3>Latest activity</h3>${acts.map((e) => `<div class="ev">${esc(e.id)} · ${esc(e.what)}<small>${tm(e.at)}${e.why ? ' · ' + esc(e.why) : ''}</small></div>`).join('')}</div>
+    <div class="card"><h3>Past runs</h3>${hist.slice(0, 4).map((r) => kv(new Date(r.created).toLocaleDateString(), r.confirmed + '/' + r.total + ' confirmed')).join('') || '<span class="mut">None yet.</span>'}</div>
+  </div>`;
 }
 
+function invs(d) {
+  if (!d) return $('s-inv').innerHTML = `<h2>Invitations</h2>${empty('No campaign yet.')}`;
+  $('s-inv').innerHTML = `<h2>Invitations</h2><p class="lead">Open a row for its timeline, the rule behind each step, and the email thread.</p>
+  <div class="card tbl"><table><thead><tr><th>Invite</th><th>Creator</th><th>Status</th><th>Fee</th><th>Standard / max</th></tr></thead><tbody>` +
+  d.invites.map((i) => `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.creator)}</td><td>${pill(i.status)}</td><td>${i.fee ?? '-'}</td><td>${inr(i.standard_fee)} / ${inr(i.max_fee)}</td></tr>
+  <tr><td colspan="5"><details data-k="${esc(i.invite_id)}"><summary>Timeline &amp; thread</summary>` +
+  i.events.map((e) => `<div class="ev">${esc(e.what)}<small>${tm(e.at)}${e.why ? ' · why: ' + esc(e.why) : ''}</small></div>`).join('') +
+  d.outbox.filter((m) => m.subject.includes('[' + i.invite_id + ']')).map((m) => `<div class="mail"><b>${esc(m.subject)}</b> <span class="mut">→ ${esc(m.to)}</span>\n${esc(m.body)}</div>`).join('') +
+  `</details></td></tr>`).join('') + `</tbody></table></div>`;
+}
+
+function escs(d) {
+  if (!d) return $('s-esc').innerHTML = `<h2>Escalations</h2>${empty('No campaign yet.')}`;
+  const list = d.invites.filter((i) => i.status === 'ESCALATED');
+  $('s-esc').innerHTML = `<h2>Escalation inbox</h2><p class="lead">Requests outside the brief, and angry replies, wait here for your call. The creator is told your decision.</p>` +
+  (list.length ? list.map((i) => `<div class="card esc"><b>${esc(i.invite_id)} · ${esc(i.creator)}</b> <span class="tag">${esc(i.escalation?.reason)}</span>
+    <div class="mail">${esc(i.escalation?.message)}</div>` + (i.resolution
+      ? `${pill('CONFIRMED').replace('Confirmed', esc(i.resolution.decision) + 'd')} <span class="mut">${esc(i.resolution.note)}</span>`
+      : `<div class="row"><input id="n-${esc(i.invite_id)}" placeholder="Optional note to the creator" size="32">
+         <button data-r="approve" data-i="${esc(i.invite_id)}">Approve</button><button class="bad" data-r="decline" data-i="${esc(i.invite_id)}">Decline</button></div>`) + `</div>`).join('')
+    : '<div class="card empty">Nothing needs your decision.</div>');
+}
+
+function saves(d) {
+  if (!d) return $('s-save').innerHTML = `<h2>Savings</h2>${empty('No campaign yet.')}`;
+  const s = d.stats, deals = d.invites.filter((i) => i.status === 'CONFIRMED');
+  $('s-save').innerHTML = `<h2>Savings</h2><p class="lead">What was spent against what you had approved. No fee ever goes above a creator's max.</p>
+  <div class="grid"><div class="card"><h3>Approved budget</h3><div class="big">${inr(s.approved_budget)}</div><span class="mut">sum of every creator's max</span></div>
+  <div class="card"><h3>Confirmed spend</h3><div class="big">${inr(s.confirmed_spend)}</div><span class="mut">${s.confirmed} deals</span></div>
+  <div class="card"><h3>Saved vs max</h3><div class="big">${inr(s.saved_vs_max)}</div><span class="mut">on confirmed deals</span></div>
+  <div class="card"><h3>Deal pricing</h3>${bar([{ l: 'at or below standard', n: s.at_or_below_standard, c: 'var(--c-conf)' }, { l: 'above standard', n: s.above_standard, c: 'var(--c-esc)' }])}${legend([{ l: 'At/below standard', n: s.at_or_below_standard, c: 'var(--c-conf)' }, { l: 'Above standard', n: s.above_standard, c: 'var(--c-esc)' }])}</div></div>
+  <div class="card tbl" style="margin-top:.8rem"><h3>Confirmed deals</h3>${deals.length ? `<table><thead><tr><th>Invite</th><th>Creator</th><th>Fee</th><th>vs standard</th><th>Saved vs max</th></tr></thead><tbody>` +
+  deals.map((i) => { const dv = i.fee - i.standard_fee; return `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.creator)}</td><td>${inr(i.fee)}</td><td>${dv > 0 ? '+' + inr(dv) : dv < 0 ? '−' + inr(-dv) : 'same'}</td><td>${inr(i.max_fee - i.fee)}</td></tr>`; }).join('') + `</tbody></table>` : '<span class="mut">No confirmed deals yet.</span>'}</div>`;
+}
+
+function checks(d) {
+  if (!d) return $('s-checks').innerHTML = `<h2>Reply checks</h2>${empty('No campaign yet.')}`;
+  const rs = replies(d);
+  $('s-checks').innerHTML = `<h2>Reply checks</h2><p class="lead">How each creator reply was read: intent, tone and language. Hostile or legal-threat replies are escalated, never auto-answered.</p>
+  <div class="card tbl">${rs.length ? `<table><thead><tr><th>Time</th><th>Invite</th><th>Reply</th><th>Read as</th><th>Tone</th><th>Language</th></tr></thead><tbody>` +
+  rs.map((r) => `<tr><td>${tm(r.at)}</td><td>${esc(r.invite)}</td><td>${esc(r.text)}</td><td><span class="tag">${esc(kind(r.read))}</span></td><td>${r.read === 'hostile' ? '<span class="pill ESCALATED">hostile</span>' : 'ok'}</td><td>${hinglish(r.text) ? 'Hinglish / Hindi' : 'English'}</td></tr>`).join('') + `</tbody></table>`
+    : '<span class="mut">No creator replies yet. Use the Replies tab.</span>'}</div>`;
+}
+
+function mails(d) {
+  if (!d) return $('s-mail').innerHTML = `<h2>Emails</h2>${empty('No campaign yet.')}`;
+  const f = $('mf')?.value || '';
+  const list = d.outbox.filter((m) => !f || m.subject.includes('[' + f + ']') || (f === 'ESC' && m.subject.startsWith('ESCALATION')));
+  $('s-mail').innerHTML = `<h2>Emails</h2><p class="lead">Every email the system sent, with its delivery state. Real delivery needs a mail key; test addresses are never sent to.</p>
+  <div class="row"><select id="mf"><option value="">All emails</option><option value="ESC"${f === 'ESC' ? ' selected' : ''}>Escalations only</option>${d.invites.map((i) => `<option${f === i.invite_id ? ' selected' : ''}>${esc(i.invite_id)}</option>`).join('')}</select></div>
+  ${list.map((m) => `<div class="card" style="margin-top:.6rem"><div class="row"><b>${esc(m.subject)}</b><span class="tag">${mailKind(m)}</span><span class="tag">${esc(mailState(m))}</span></div><span class="mut">to ${esc(m.to)} · ${tm(m.at)}</span><div class="mail">${esc(m.body)}</div></div>`).join('')}`;
+}
+
+function exp(d) {
+  $('s-export').innerHTML = `<h2>Export</h2><p class="lead">Download results as a spreadsheet (CSV): status, fee, standard fee, max fee and saving per invitation.</p>
+  <div class="card">${d ? `<h3>Current run</h3><p>Run ${esc(d.run_id.slice(0, 8))} · ${d.invites.length} invitations</p><a class="btn" href="/api/export?run_id=${encodeURIComponent(d.run_id)}">Download CSV</a>` : '<span class="mut">No current run.</span>'}</div>
+  <div class="card tbl" style="margin-top:.8rem"><h3>Past runs</h3>${hist.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Confirmed</th><th></th></tr></thead><tbody>` + hist.map((r) =>
+    `<tr><td>${esc(r.id.slice(0, 8))}</td><td>${new Date(r.created).toLocaleString()}</td><td>${r.confirmed}/${r.total}</td><td><a href="/api/export?run_id=${encodeURIComponent(r.id)}">CSV</a></td></tr>`).join('') + `</tbody></table>` : '<span class="mut">None yet.</span>'}</div>`;
+}
+
+function histRuns() {
+  $('hruns').innerHTML = hist.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Confirmed</th></tr></thead><tbody>` + hist.map((r) =>
+    `<tr><td>${esc(r.id.slice(0, 8))}</td><td>${new Date(r.created).toLocaleString()}</td><td>${r.confirmed}/${r.total}</td></tr>`).join('') + `</tbody></table>` : '<span class="mut">No past runs yet.</span>';
+}
+
+function render(d) {
+  last = d; runId = d?.run_id ?? null;
+  const open = new Set([...document.querySelectorAll('details[open]')].map((x) => x.dataset.k));
+  [dash, invs, escs, saves, checks, mails, exp].forEach((f) => f(d));
+  document.querySelectorAll('details').forEach((x) => { if (open.has(x.dataset.k)) x.open = true; });
+  const sel = $('inv'), keep = sel.value;
+  sel.innerHTML = (d?.invites ?? []).map((i) => `<option>${esc(i.invite_id)}</option>`).join('');
+  if (keep) sel.value = keep;
+  $('send').disabled = $('tick').disabled = !d || d.demo;
+  $('rmsg').textContent = d?.demo ? 'Sample data is already played out. Upload a file to try your own replies.' : '';
+  const n = d ? d.invites.filter((i) => i.status === 'ESCALATED' && !i.resolution).length : 0;
+  document.querySelector('[data-t="esc"]').textContent = 'Escalations' + (n ? ` (${n})` : '');
+}
+
+// ---- plumbing ----
 async function call(path, opts) {
   const r = await fetch(path, opts);
-  const d = await r.json();
+  const d = await r.json().catch(() => ({}));
   const errs = d.errors?.length ? d.errors : (!r.ok && (d.detail || d.error)) ? [d.detail || d.error] : [];
   $('msg').innerHTML = errs.map((e) => `<p class="err">${esc(e)}</p>`).join('');
   return d;
 }
-const post = (path, obj) => call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(obj || {}) });
-// Only re-render when something changed, so open timelines and half-typed notes aren't wiped.
-const refresh = async () => { if (runId && !last?.demo) { const d = await call('/api/status?run_id=' + runId); if (d.run_id && JSON.stringify(d) !== JSON.stringify(last)) render(d); } };
+const post = (p, o) => call(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o || {}) });
+const loadHist = async () => { const h = await call('/api/history'); hist = h.runs ?? []; histRuns(); };
+const show = (t) => { document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's-' + t));
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); history.replaceState(null, '', '#' + t); scrollTo(0, 0); };
+const refresh = async () => {
+  if (!runId || last?.demo) return;
+  const d = await call('/api/status?run_id=' + runId);
+  if (d.run_id && JSON.stringify(d) !== JSON.stringify(last)) render(d);
+};
+const loadDemo = async () => { render(await post('/api/demo')); loadHist(); show('dash'); };
 
+$('tabs').innerHTML = TABS.map(([k, n]) => `<button data-t="${k}">${n}</button>`).join('');
+$('tabs').onclick = (e) => { const b = e.target.closest('button[data-t]'); if (b) show(b.dataset.t); };
+$('chips').innerHTML = CHIPS.map((c) => `<button class="chip" type="button">${esc(c)}</button>`).join('');
+$('chips').onclick = (e) => { if (e.target.classList.contains('chip')) { $('body').value = e.target.textContent; $('body').focus(); } };
+document.addEventListener('click', async (e) => {
+  const go = e.target.closest('[data-go]'); if (go) return show(go.dataset.go);
+  if (e.target.closest('[data-demo]')) return loadDemo();
+  const b = e.target.closest('button[data-r]'); if (!b) return;
+  const id = b.dataset.i, n = document.getElementById('n-' + id);
+  const d = await post('/api/resolve', { run_id: runId, invite_id: id, decision: b.dataset.r, note: n ? n.value : '' });
+  if (d.run) render(d.run);
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'mf' && last) mails(last); });
+$('demo').onclick = loadDemo;
 $('up').onclick = async () => {
   const f = $('file').files[0];
   if (!f) { $('msg').innerHTML = '<p class="err">Choose an .xlsx file first.</p>'; return; }
   const fd = new FormData(); fd.append('file', f);
   const d = await call('/api/upload', { method: 'POST', body: fd });
-  if (d.run_id && !d.rejected) render(d);
+  if (d.run_id && !d.rejected) { render(d); loadHist(); show('dash'); }
 };
-$('demo').onclick = async () => render(await post('/api/demo'));
 $('send').onclick = async () => {
-  if (last?.demo) { $('msg').innerHTML = '<p class="err">Sample data is already played out. Upload a file to try your own replies.</p>'; return; }
   const d = await post('/api/reply', { run_id: runId, invite_id: $('inv').value, body: $('body').value });
+  $('rmsg').textContent = d.error ? (d.detail || d.error) : `${d.invite_id}: ${d.status}${d.fee ? ' at ' + d.fee : ''} (${d.action || d.note})`;
   if (!d.error) $('body').value = '';
   refresh();
 };
-$('tick').onclick = async () => { if (!last?.demo) render(await post('/api/tick', { run_id: runId, force: true })); };
-$('esc').onclick = async (e) => {
-  const b = e.target.closest('button[data-r]'); if (!b) return;
-  const id = b.dataset.i, n = document.getElementById('n-' + id);
-  const d = await post('/api/resolve', { run_id: runId, invite_id: id, decision: b.dataset.r, note: n ? n.value : '' });
-  if (d.run) render(d.run);
-};
-$('hall').onclick = async () => {
-  const d = await call('/api/history');
-  $('hist').innerHTML = d.runs.length ? `<table><tr><th>Run</th><th>Started</th><th>Confirmed</th><th></th></tr>` + d.runs.map((r) =>
-    `<tr><td>${esc(r.id.slice(0, 8))}</td><td>${new Date(r.created).toLocaleString()}</td><td>${r.confirmed}/${r.total}</td><td><a href="/api/export?run_id=${encodeURIComponent(r.id)}">CSV</a></td></tr>`).join('') + '</table>' : 'No past runs yet.';
-};
+$('tick').onclick = async () => { const d = await post('/api/tick', { run_id: runId, force: true }); if (d.run_id) render(d); };
 $('hbtn').onclick = async () => {
   const id = $('cid').value.trim(); if (!id) return;
   const d = await call('/api/history?creator=' + encodeURIComponent(id));
-  $('hist').innerHTML = d.invites.length ? `<table><tr><th>Invite</th><th>Campaign</th><th>Outcome</th><th>Fee</th><th>Standard / max</th></tr>` + d.invites.map((i) =>
-    `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.campaign)}</td><td>${pill(i.status)}</td><td>${i.fee ?? '-'}</td><td>${inr(i.standard_fee)} / ${inr(i.max_fee)}</td></tr>`).join('') + '</table>' : 'No history for that creator.';
+  $('hcreator').innerHTML = d.invites?.length ? `<table><thead><tr><th>Invite</th><th>Campaign</th><th>Outcome</th><th>Fee</th><th>Standard / max</th></tr></thead><tbody>` + d.invites.map((i) =>
+    `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.campaign)}</td><td>${pill(i.status)}</td><td>${i.fee ?? '-'}</td><td>${inr(i.standard_fee)} / ${inr(i.max_fee)}</td></tr>`).join('') + `</tbody></table>` : '<span class="mut">No history for that creator.</span>';
 };
-setInterval(refresh, 10000);
+
+(async () => {
+  show(TABS.some(([k]) => '#' + k === location.hash) ? location.hash.slice(1) : 'dash');
+  render(null);
+  await loadHist();
+  const d = await fetch('/api/status').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (d?.run_id) render(d);
+  setInterval(refresh, 10000);
+})();
 </script>
 </body>
 </html>
