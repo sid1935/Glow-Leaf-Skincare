@@ -296,3 +296,19 @@ test('inbox reader: creator replies are processed once, own mail and strangers i
     assert.equal(st.invites.find((i) => i.invite_id === 'INV-081').status, 'PENDING');
   } finally { delete globalThis.__inboxMessages; }
 });
+
+test('saving an older run never steals "latest" or the invite lookup from a newer run', async () => {
+  const a = (await up(xlsx(creators, [inv('INV-095', 'C001')]))).json.run_id;
+  const b = (await up(xlsx(creators, [inv('INV-095', 'C001')]))).json.run_id; // newer run, same invite id
+  assert.notEqual(a, b);
+  // a page still polling the old run triggers a save of it
+  await call(status, 'GET', { url: `/api/status?run_id=${a}` });
+  await call(tickApi, 'POST', { json: { run_id: a, force: false } });
+  assert.equal(await storeGet('latest'), b);
+  assert.equal(await storeGet('inv:INV-095'), b);
+  const r = (await call(replyApi, 'POST', { json: { invite_id: 'INV-095', body: 'Yes, deal' } })).json;
+  assert.equal(r.run_id, b);
+  assert.equal(r.status, 'CONFIRMED');
+  const runs = (await call(historyApi, 'GET', { url: '/api/history' })).json.runs;
+  assert.equal(runs[0].id, b); // history stays newest-first
+});
