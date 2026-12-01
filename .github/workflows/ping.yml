@@ -1,14 +1,23 @@
-# Wakes the app every ~5 minutes so it reads creator email replies and applies reminder timers.
-# Vercel's free plan has no scheduler finer than daily. GitHub runs this on a best-effort basis (can lag by a few minutes).
+# Wakes the app about once a minute so it reads creator email replies and applies reminder timers.
+# Vercel's free plan has no scheduler finer than daily and GitHub cron's minimum is 5 minutes,
+# so each 5-minute run pings 5 times, 60 seconds apart. Best effort: GitHub can start runs a few minutes late.
 # Only the HTTP status is printed: this repo is public, so the app's response must never reach the log.
 name: ping
 on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+concurrency:
+  group: ping
+  cancel-in-progress: false
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
-      - name: Visit the status endpoint
-        run: curl -sS -o /dev/null --max-time 40 -w "HTTP %{http_code}\n" https://glow-leaf-skincare.vercel.app/api/status || true
+      - name: Visit the status endpoint once a minute
+        run: |
+          for i in 1 2 3 4 5; do
+            curl -sS -o /dev/null --max-time 40 -w "ping $i: HTTP %{http_code}\n" https://glow-leaf-skincare.vercel.app/api/status || true
+            if [ "$i" -lt 5 ]; then sleep 60; fi
+          done
