@@ -123,7 +123,6 @@
   <div class="logo"><i>G</i>Glowleaf</div>
   <nav><div class="in" id="tabs"></div></nav>
   <div class="tools">
-    <button class="iconbtn" id="reload" title="Refresh" aria-label="Refresh">↻</button>
     <button class="iconbtn" id="bell" data-go="esc" title="Escalations" aria-label="Escalations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
     <button class="btn add" data-go="upload">Add New +</button>
   </div>
@@ -489,7 +488,6 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'mf' && last) mails(last); });
 $('demo').onclick = loadDemo;
-$('reload').onclick = () => { loadHist(); refresh(); };
 const pick = () => { const f = $('file').files[0]; if (!f) { $('msg').innerHTML = '<p class="err">Choose an .xlsx file first.</p>'; return null; } const fd = new FormData(); fd.append('file', f); return fd; };
 $('file').onchange = () => { $('prev').innerHTML = ''; };
 $('up').onclick = async () => {
