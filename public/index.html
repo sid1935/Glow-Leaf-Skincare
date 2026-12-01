@@ -256,7 +256,7 @@ const spark = (title, sub, big, color, seed, foot, go) => `<div class="card"><di
   <div style="margin:.55rem 0 -.3rem"><span class="wlabel">${esc(big)}</span></div>${wave(color, seed, title + ': ' + big)}<div class="foot2">${foot}</div></div>`;
 
 function dash(d) {
-  const head = `<div class="ptitle"><h2>Dashboard ${d?.demo ? '<span class="demo">sample data</span>' : ''}</h2><p>${d ? `Run ${esc(d.run_id.slice(0, 8))} · ${d.done ? 'every invitation is dealt with' : 'still working'}` : 'Overview of your creator outreach and performance.'}</p></div>`;
+  const head = `<div class="ptitle"><h2>Dashboard ${d?.demo ? '<span class="demo">sample data</span>' : ''} ${d ? (d.demo ? '<button class="alt" data-live style="font-size:.8rem;margin-left:.5rem;vertical-align:middle">View my latest run</button>' : '<button class="alt" data-demo style="font-size:.8rem;margin-left:.5rem;vertical-align:middle">View sample data</button>') : ''}</h2><p>${d ? `Run ${esc(d.run_id.slice(0, 8))} · ${d.done ? 'every invitation is dealt with' : 'still working'}` : 'Overview of your creator outreach and performance.'}</p></div>`;
   if (!d) return $('s-dash').innerHTML = head + empty('No campaign yet.');
   const s = d.stats, tl = s.time_to_lock;
   const open = d.invites.filter((i) => i.status === 'ESCALATED' && !i.resolution);
@@ -410,7 +410,12 @@ const refresh = async () => {
   const d = await call('/api/status?run_id=' + runId);
   if (d.run_id && JSON.stringify(d) !== JSON.stringify(last)) render(d);
 };
-const loadDemo = async () => { render(await post('/api/demo')); loadHist(); show('dash'); };
+const loadDemo = async () => { render(await call('/api/demo')); loadHist(); show('dash'); };
+const loadLive = async () => {
+  const d = await fetch('/api/status').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (d?.run_id) { render(d); show('dash'); }
+  else { $('msg').innerHTML = '<p class="err">You have no campaign of your own yet. Upload a roster to start one.</p>'; show('upload'); }
+};
 
 $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-t="${k}">${n}</button>`).join('');
 $('tabs').onclick = (e) => { const b = e.target.closest('button[data-t]'); if (b) show(b.dataset.t); };
@@ -418,6 +423,7 @@ $('chips').innerHTML = CHIPS.map((c) => `<button class="chip" type="button">${es
 $('chips').onclick = (e) => { if (e.target.classList.contains('chip')) { $('body').value = e.target.textContent; $('body').focus(); } };
 document.addEventListener('click', async (e) => {
   const go = e.target.closest('[data-go]'); if (go) return show(go.dataset.go);
+  if (e.target.closest('[data-live]')) return loadLive();
   if (e.target.closest('[data-demo]')) return loadDemo();
   const b = e.target.closest('button[data-r]'); if (!b) return;
   const id = b.dataset.i, n = document.getElementById('n-' + id);
@@ -502,7 +508,7 @@ $('hbtn').onclick = async () => {
   show(TABS.some(([k]) => '#' + k === location.hash) ? location.hash.slice(1) : 'dash');
   render(null);
   await loadHist();
-  const d = await fetch('/api/status').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const d = await fetch('/api/demo').then((r) => (r.ok ? r.json() : null)).catch(() => null); // the site always opens on the sample data
   if (d?.run_id) render(d);
   setInterval(refresh, 10000);
 })();

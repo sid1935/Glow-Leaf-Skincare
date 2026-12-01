@@ -125,14 +125,17 @@ test('demo run covers every outcome, has stats, timeline and no hijack of latest
   const before = (await up(xlsx(creators, [inv('INV-030', 'C001')]))).json.run_id;
   const d = (await call(demoApi, 'POST')).json;
   const by = Object.fromEntries(d.invites.map((i) => [i.invite_id, i]));
-  assert.deepEqual(Object.values(by).map((i) => i.status), ['CONFIRMED', 'CONFIRMED', 'DECLINED', 'ESCALATED', 'DECLINED', 'DECLINED', 'NO_RESPONSE', 'ESCALATED']);
+  assert.deepEqual(Object.values(by).map((i) => i.status), ['CONFIRMED', 'CONFIRMED', 'DECLINED', 'ESCALATED', 'DECLINED', 'DECLINED', 'NO_RESPONSE', 'ESCALATED', 'CONFIRMED', 'ESCALATED', 'CONFIRMED', 'CONFIRMED']);
   assert.equal(by['DEMO-002'].fee, 6000);
   assert.ok(d.done && d.demo);
-  assert.equal(d.stats.confirmed, 2);
-  assert.equal(d.stats.saved_vs_max, (14000 - 10000) + 0);
+  assert.equal(d.stats.confirmed, 5);
+  assert.equal(d.stats.confirmed_spend, 10000 + 6000 + 7500 + 9500 + 7000);
+  assert.equal(d.stats.saved_vs_max, 7000);
+  assert.equal(by['DEMO-009'].fee, 7500); // Hinglish yes
+  assert.equal(by['DEMO-011'].fee, 9500); // above standard, within max
   assert.ok(by['DEMO-003'].events.some((e) => /Countered once/.test(e.what) && e.why));
   assert.match(by['DEMO-008'].escalation.reason, /Hostile/);
-  assert.equal(d.outbox.filter((m) => m.subject.startsWith('ESCALATION')).length, 2);
+  assert.equal(d.outbox.filter((m) => m.subject.startsWith('ESCALATION')).length, 3);
   // a later reply without run_id still goes to the real run, not the demo
   const r = (await call(replyApi, 'POST', { json: { invite_id: 'INV-030', body: 'yes deal' } })).json;
   assert.equal(r.run_id, before);
@@ -262,7 +265,7 @@ test('time-to-lock stats and creator scorecards', async () => {
   assert.ok(Number.isFinite(t.all_done_ms));
   const { creators: cs, sample } = (await call(scorecardsApi, 'GET', { url: '/api/scorecards?sample=1' })).json;
   assert.ok(sample);
-  assert.equal(cs.length, 8);
+  assert.equal(cs.length, 12);
   assert.equal(cs[0].score, 100);
   assert.equal(cs.at(-1).creator_id, 'D07'); // never replied
   const riya = cs.find((x) => x.creator_id === 'D01');
@@ -339,4 +342,35 @@ test('email templates have subject, header, body, footer in HTML and plain text'
     assert.match(x.subject, /^\[INV-001\] /);
   }
   assert.equal(Mails.escalation(i, 'why', 'msg').subject, 'ESCALATION [INV-001]');
+});
+
+import fs from 'node:fs';
+import { CREATORS, INVITATIONS, REPLIES } from '../lib/sample.js';
+import { cachedDemo } from '../lib/engine.js';
+
+test('sample file: matches the template format and runs through the real upload', async () => {
+  const buf = fs.readFileSync(new URL('../sample-data/Glowleaf_Sample_Roster.xlsx', import.meta.url));
+  const wb = XLSX.read(buf, { type: 'buffer' });
+  assert.deepEqual(wb.SheetNames, ['Creators', 'Invitations']);
+  assert.deepEqual(Object.keys(XLSX.utils.sheet_to_json(wb.Sheets.Creators)[0]), CREATORS[0]);
+  assert.deepEqual(Object.keys(XLSX.utils.sheet_to_json(wb.Sheets.Invitations)[0]), INVITATIONS[0]);
+  const pv = (await call(upload, 'POST', { file: buf, url: '/api/upload?preview=1' })).json;
+  assert.ok(pv.valid);
+  assert.equal(pv.will_send, 12);
+  const up_ = (await call(upload, 'POST', { file: buf })).json;
+  assert.equal(up_.invites.length, 12);
+  assert.ok(up_.outbox.every((m) => m.to.endsWith('.test'))); // sample addresses are never real
+  for (const [n, text] of REPLIES) await say(up_.run_id, `INV-${100 + n}`, text);
+  const st = (await call(status, 'GET', { url: `/api/status?run_id=${up_.run_id}` })).json;
+  assert.equal(st.stats.confirmed, 5);
+  assert.equal(st.stats.pending, 1); // invite 7 stays silent
+});
+
+test('opening the site loads a cached sample run: no new run per visit, never a real run', async () => {
+  const a = await cachedDemo(), b = await cachedDemo();
+  assert.equal(a.id, b.id);
+  assert.ok(a.demo);
+  const demoView = (await call(demoApi, 'GET')).json;
+  assert.equal(demoView.run_id, a.id);
+  assert.equal(demoView.stats.invites, 12);
 });
