@@ -114,3 +114,57 @@ test('invalid files are rejected and nothing goes to creators', async () => {
   assert.equal((await call(replyApi, 'POST', { json: { invite_id: 'INV-999', body: 'yes' } })).code, 404);
   assert.equal((await call(replyApi, 'POST', { json: { invite_id: 'INV-001' } })).code, 400);
 });
+
+import demoApi from '../api/demo.js';
+import resolveApi from '../api/resolve.js';
+import exportApi from '../api/export.js';
+import historyApi from '../api/history.js';
+import { heuristic } from '../lib/classify.js';
+
+test('demo run covers every outcome, has stats, timeline and no hijack of latest', async () => {
+  const before = (await up(xlsx(creators, [inv('INV-030', 'C001')]))).json.run_id;
+  const d = (await call(demoApi, 'POST')).json;
+  const by = Object.fromEntries(d.invites.map((i) => [i.invite_id, i]));
+  assert.deepEqual(Object.values(by).map((i) => i.status), ['CONFIRMED', 'CONFIRMED', 'DECLINED', 'ESCALATED', 'DECLINED', 'DECLINED', 'NO_RESPONSE', 'ESCALATED']);
+  assert.equal(by['DEMO-002'].fee, 6000);
+  assert.ok(d.done && d.demo);
+  assert.equal(d.stats.confirmed, 2);
+  assert.equal(d.stats.saved_vs_max, (14000 - 10000) + 0);
+  assert.ok(by['DEMO-003'].events.some((e) => /Countered once/.test(e.what) && e.why));
+  assert.match(by['DEMO-008'].escalation.reason, /Hostile/);
+  assert.equal(d.outbox.filter((m) => m.subject.startsWith('ESCALATION')).length, 2);
+  // a later reply without run_id still goes to the real run, not the demo
+  const r = (await call(replyApi, 'POST', { json: { invite_id: 'INV-030', body: 'yes deal' } })).json;
+  assert.equal(r.run_id, before);
+});
+
+test('manager resolves an escalation once; export and history work', async () => {
+  const r = (await up(xlsx(creators, [inv('INV-040', 'C002'), inv('INV-041', 'C003')]))).json.run_id;
+  await say(r, 'INV-040', 'I need exclusivity');
+  await say(r, 'INV-041', 'Yes, deal');
+  const ok = await call(resolveApi, 'POST', { json: { run_id: r, invite_id: 'INV-040', decision: 'approve', note: 'ok for 3 months' } });
+  assert.equal(ok.code, 200);
+  assert.ok(ok.json.run.outbox.some((m) => m.to === 'arjun@example.com' && /approved/.test(m.body)));
+  assert.equal((await call(resolveApi, 'POST', { json: { run_id: r, invite_id: 'INV-040', decision: 'decline' } })).code, 409);
+  assert.equal((await call(resolveApi, 'POST', { json: { run_id: r, invite_id: 'INV-041', decision: 'approve' } })).code, 409);
+  assert.equal((await call(resolveApi, 'POST', { json: { run_id: r, invite_id: 'INV-040', decision: 'maybe' } })).code, 409);
+
+  let csv;
+  await new Promise((resolve) => {
+    const req = Object.assign(Readable.from([]), { method: 'GET', headers: {}, url: `/api/export?run_id=${r}` });
+    exportApi(req, { setHeader() {}, end(s) { csv = s; resolve(); } });
+  });
+  assert.match(csv, /^invite_id,creator_id/);
+  assert.match(csv, /INV-041,C003,Meera,meera@example.com,Glow Serum,CONFIRMED,8000,8000,9000,1000/);
+  const h = (await call(historyApi, 'GET', { url: '/api/history?creator=C003' })).json;
+  assert.ok(h.invites.some((x) => x.invite_id === 'INV-041' && x.status === 'CONFIRMED'));
+  assert.ok((await call(historyApi, 'GET', { url: '/api/history' })).json.runs.length > 0);
+});
+
+test('hostile tone and Hinglish are understood by the fallback', () => {
+  assert.equal(heuristic('this is a scam, my lawyer will call').intent, 'hostile');
+  assert.equal(heuristic('haan theek hai').intent, 'accept');
+  assert.equal(heuristic('nahi, mujhe interest nahi hai').intent, 'decline');
+  assert.equal(heuristic('email mat bhejo please').intent, 'optout');
+  assert.equal(heuristic('no other skincare brands for 3 months').intent, 'special_request');
+});

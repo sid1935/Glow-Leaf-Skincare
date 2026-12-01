@@ -5,71 +5,159 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Glowleaf Creator Outreach</title>
 <style>
-  body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#1d2b22}
-  h1{margin-bottom:.2rem} .card{border:1px solid #cfd8d2;border-radius:8px;padding:1rem;margin:1rem 0}
-  button{background:#2e7d4f;color:#fff;border:0;border-radius:6px;padding:.5rem 1rem;cursor:pointer}
-  button.alt{background:#fff;color:#2e7d4f;border:1px solid #2e7d4f}
-  input,select,textarea{font:inherit;padding:.4rem;margin:.2rem 0;max-width:100%}
-  textarea{width:100%} table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #e3e8e5;padding:.3rem .5rem;text-align:left}
-  .err{color:#b3261e} .mail{border-left:3px solid #2e7d4f;padding-left:.6rem;margin:.6rem 0;white-space:pre-wrap}
+  :root{--g:#2e7d4f;--ink:#1d2b22;--mut:#5d6b63;--line:#dfe6e1;--bg:#f6f9f7;--card:#fff}
+  *{box-sizing:border-box} body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+  main{max-width:1000px;margin:0 auto;padding:1.2rem 1rem 3rem}
+  h1{margin:.2rem 0} h2{font-size:1.05rem;margin:0 0 .6rem} .sub{color:var(--mut);margin:0 0 1rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin:1rem 0}
+  button,.btn{background:var(--g);color:#fff;border:0;border-radius:6px;padding:.45rem .9rem;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
+  button.alt,.btn.alt{background:#fff;color:var(--g);border:1px solid var(--g)} button.bad{background:#b3261e}
+  input,select,textarea{font:inherit;padding:.4rem;max-width:100%;border:1px solid var(--line);border-radius:6px} textarea{width:100%}
+  .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem}
+  .stat{background:var(--bg);border-radius:8px;padding:.6rem .8rem} .stat b{display:block;font-size:1.3rem}
+  .stat span{color:var(--mut);font-size:.8rem}
+  table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+  .pill{display:inline-block;border-radius:99px;padding:.05rem .6rem;font-size:.8rem;font-weight:600}
+  .CONFIRMED{background:#d8f0e0;color:#14532d}.DECLINED{background:#fde2e0;color:#8a1c14}
+  .NO_RESPONSE{background:#eceeed;color:#444}.ESCALATED{background:#fff0c9;color:#7a5200}.PENDING{background:#dbe9ff;color:#1d4ea0}
+  details{margin:.2rem 0} summary{cursor:pointer;color:var(--g)}
+  .ev{border-left:3px solid var(--g);padding-left:.6rem;margin:.4rem 0} .ev small{color:var(--mut);display:block}
+  .mail{border-left:3px solid var(--line);padding-left:.6rem;margin:.5rem 0;white-space:pre-wrap;font-size:.9rem}
+  .err{color:#b3261e} .mut{color:var(--mut)} .demo{background:#fff0c9;border-radius:6px;padding:.3rem .6rem;display:inline-block}
+  .esc{border:1px solid #f0d58a;background:#fffaf0;border-radius:8px;padding:.7rem;margin:.5rem 0}
 </style>
 </head>
 <body>
+<main>
 <h1>Glowleaf Creator Outreach</h1>
-<p>Upload the campaign roster (.xlsx with sheets <b>Creators</b> and <b>Invitations</b>).</p>
+<p class="sub">Upload a campaign roster and let the system lock creator deals within each creator's approved fee.</p>
 
 <div class="card">
-  <input type="file" id="file" accept=".xlsx">
-  <button id="up">Upload &amp; start outreach</button>
+  <div class="row">
+    <input type="file" id="file" accept=".xlsx">
+    <button id="up">Upload &amp; start outreach</button>
+    <span class="mut">or</span>
+    <button class="alt" id="demo">Load sample data</button>
+  </div>
   <div id="msg"></div>
 </div>
 
-<div class="card" id="runcard" hidden>
-  <b>Run <span id="rid"></span></b> — <span id="state"></span>
-  <table><thead><tr><th>Invite</th><th>Status</th><th>Fee</th></tr></thead><tbody id="rows"></tbody></table>
-  <h3>Simulate a creator reply</h3>
-  <select id="inv"></select>
-  <textarea id="body" rows="3" placeholder="e.g. Sounds good, I'll do it for 12000"></textarea>
-  <button id="send">Send reply</button>
-  <button class="alt" id="tick">Skip time (reminder / no response)</button>
-  <h3>Outbox</h3>
-  <div id="outbox"></div>
+<div id="board" hidden>
+  <div class="card">
+    <div class="row"><h2 style="margin:0">Run <span id="rid"></span></h2><span id="state"></span><span id="demotag" class="demo" hidden>sample data, nothing real sent</span>
+      <span style="flex:1"></span><a class="btn alt" id="csv" href="#">Export CSV</a></div>
+    <div class="stats" id="stats" style="margin-top:.8rem"></div>
+  </div>
+
+  <div class="card"><h2>Invitations</h2>
+    <p class="mut" style="margin-top:0">Open a row to see its timeline, the rule behind each step, and the email thread.</p>
+    <div id="invites"></div></div>
+
+  <div class="card"><h2>Escalation inbox <span class="mut" id="ecount"></span></h2><div id="esc"></div></div>
+
+  <div class="card"><h2>Simulate a creator reply</h2>
+    <div class="row"><select id="inv"></select>
+    <button class="alt" id="tick">Skip time (reminder / no response)</button></div>
+    <textarea id="body" rows="2" placeholder="e.g. Sounds good, I'll do it for 12000  ·  haan theek hai  ·  I need exclusivity"></textarea>
+    <button id="send">Send reply</button></div>
+
+  <div class="card"><h2>All emails sent</h2><div id="outbox"></div></div>
 </div>
 
+<div class="card"><h2>History</h2>
+  <div class="row"><input id="cid" placeholder="Creator ID, e.g. C001"><button class="alt" id="hbtn">Show creator history</button><button class="alt" id="hall">Past runs</button></div>
+  <div id="hist" class="mut"></div></div>
+</main>
+
 <script>
-let runId = null;
+let runId = null, last = null;
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const pill = (s) => `<span class="pill ${esc(s)}">${esc(s)}</span>`;
+const t = (s) => new Date(s).toLocaleTimeString();
 
 function render(d) {
-  runId = d.run_id;
-  $('runcard').hidden = false;
-  $('rid').textContent = d.run_id;
-  $('state').textContent = d.rejected ? 'REJECTED' : d.done ? 'all invitations dealt with' : 'in progress';
-  $('rows').innerHTML = d.invites.map((i) => `<tr><td>${esc(i.invite_id)}</td><td>${i.status}</td><td>${i.fee ?? '-'}</td></tr>`).join('');
+  last = d; runId = d.run_id;
+  $('board').hidden = false;
+  $('rid').textContent = d.run_id.slice(0, 8);
+  $('state').textContent = d.done ? 'all invitations dealt with' : 'in progress';
+  $('demotag').hidden = !d.demo;
+  $('csv').href = '/api/export?run_id=' + d.run_id;
+  const s = d.stats;
+  $('stats').innerHTML = [
+    [s.confirmed + '/' + s.invites, 'confirmed'], [s.escalated, 'need your decision'], [s.pending, 'still chasing'],
+    [s.declined + s.no_response, 'declined / no response'], [inr(s.confirmed_spend), 'confirmed spend'],
+    [inr(s.approved_budget), 'approved budget (max)'], [inr(s.saved_vs_max), 'saved vs max on confirmed'],
+    [s.at_or_below_standard + ' / ' + s.above_standard, 'at-or-below / above standard fee'],
+  ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+
+  $('invites').innerHTML = `<table><thead><tr><th>Invite</th><th>Creator</th><th>Status</th><th>Fee</th><th>Standard / max</th></tr></thead><tbody>` +
+    d.invites.map((i) => `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.creator)}</td><td>${pill(i.status)}</td><td>${i.fee ?? '-'}</td><td>${inr(i.standard_fee)} / ${inr(i.max_fee)}</td></tr>
+    <tr><td colspan="5"><details><summary>Timeline &amp; thread</summary>` +
+    i.events.map((e) => `<div class="ev">${esc(e.what)}<small>${t(e.at)}${e.why ? ' · why: ' + esc(e.why) : ''}</small></div>`).join('') +
+    d.outbox.filter((m) => m.subject.includes('[' + i.invite_id + ']')).map((m) => `<div class="mail"><b>${esc(m.subject)}</b> <span class="mut">→ ${esc(m.to)}</span>\n${esc(m.body)}</div>`).join('') +
+    `</details></td></tr>`).join('') + `</tbody></table>`;
+
+  const esc_ = d.invites.filter((i) => i.status === 'ESCALATED');
+  $('ecount').textContent = esc_.length ? `(${esc_.filter((i) => !i.resolution).length} open)` : '';
+  $('esc').innerHTML = esc_.length ? esc_.map((i) => `<div class="esc"><b>${esc(i.invite_id)} · ${esc(i.creator)}</b> <span class="mut">${esc(i.escalation?.reason)}</span>
+    <div class="mail">${esc(i.escalation?.message)}</div>` + (i.resolution
+      ? `<span class="pill CONFIRMED">${i.resolution.decision}d</span> ${esc(i.resolution.note)}`
+      : `<input id="n-${esc(i.invite_id)}" placeholder="Optional note to the creator" size="30">
+         <button data-r="approve" data-i="${esc(i.invite_id)}">Approve</button> <button class="bad" data-r="decline" data-i="${esc(i.invite_id)}">Decline</button>`) + `</div>`).join('')
+    : '<span class="mut">Nothing needs your decision.</span>';
+
   const sel = $('inv'), keep = sel.value;
   sel.innerHTML = d.invites.map((i) => `<option>${esc(i.invite_id)}</option>`).join('');
   if (keep) sel.value = keep;
-  $('outbox').innerHTML = d.outbox.map((m) => `<div class="mail"><b>To:</b> ${esc(m.to)}<br><b>Subject:</b> ${esc(m.subject)}<br>${esc(m.body)}</div>`).join('');
+  $('outbox').innerHTML = d.outbox.map((m) => `<div class="mail"><b>${esc(m.subject)}</b> <span class="mut">→ ${esc(m.to)}${m.sent ? ' · delivered' : ''}${m.error ? ' · ' + esc(m.error) : ''}</span>\n${esc(m.body)}</div>`).join('');
 }
+
 async function call(path, opts) {
   const r = await fetch(path, opts);
   const d = await r.json();
-  if (d.errors?.length || (!r.ok && d.detail)) $('msg').innerHTML = `<p class="err">${(d.errors || [d.detail]).map(esc).join('<br>')}</p>`;
-  else $('msg').textContent = '';
+  const errs = d.errors?.length ? d.errors : (!r.ok && (d.detail || d.error)) ? [d.detail || d.error] : [];
+  $('msg').innerHTML = errs.map((e) => `<p class="err">${esc(e)}</p>`).join('');
   return d;
 }
+const post = (path, obj) => call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(obj || {}) });
+// Only re-render when something changed, so open timelines and half-typed notes aren't wiped.
+const refresh = async () => { if (runId && !last?.demo) { const d = await call('/api/status?run_id=' + runId); if (d.run_id && JSON.stringify(d) !== JSON.stringify(last)) render(d); } };
+
 $('up').onclick = async () => {
   const f = $('file').files[0];
   if (!f) { $('msg').innerHTML = '<p class="err">Choose an .xlsx file first.</p>'; return; }
   const fd = new FormData(); fd.append('file', f);
   const d = await call('/api/upload', { method: 'POST', body: fd });
-  if (d.run_id) render(d);
+  if (d.run_id && !d.rejected) render(d);
 };
-const post = (path, obj) => call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(obj) });
-const refresh = async () => { if (runId) render(await call('/api/status?run_id=' + runId)); };
-$('send').onclick = async () => { await post('/api/reply', { run_id: runId, invite_id: $('inv').value, body: $('body').value }); $('body').value = ''; refresh(); };
-$('tick').onclick = async () => render(await post('/api/tick', { run_id: runId, force: true }));
+$('demo').onclick = async () => render(await post('/api/demo'));
+$('send').onclick = async () => {
+  if (last?.demo) { $('msg').innerHTML = '<p class="err">Sample data is already played out. Upload a file to try your own replies.</p>'; return; }
+  const d = await post('/api/reply', { run_id: runId, invite_id: $('inv').value, body: $('body').value });
+  if (!d.error) $('body').value = '';
+  refresh();
+};
+$('tick').onclick = async () => { if (!last?.demo) render(await post('/api/tick', { run_id: runId, force: true })); };
+$('esc').onclick = async (e) => {
+  const b = e.target.closest('button[data-r]'); if (!b) return;
+  const id = b.dataset.i, n = document.getElementById('n-' + id);
+  const d = await post('/api/resolve', { run_id: runId, invite_id: id, decision: b.dataset.r, note: n ? n.value : '' });
+  if (d.run) render(d.run);
+};
+$('hall').onclick = async () => {
+  const d = await call('/api/history');
+  $('hist').innerHTML = d.runs.length ? `<table><tr><th>Run</th><th>Started</th><th>Confirmed</th><th></th></tr>` + d.runs.map((r) =>
+    `<tr><td>${esc(r.id.slice(0, 8))}</td><td>${new Date(r.created).toLocaleString()}</td><td>${r.confirmed}/${r.total}</td><td><a href="/api/export?run_id=${encodeURIComponent(r.id)}">CSV</a></td></tr>`).join('') + '</table>' : 'No past runs yet.';
+};
+$('hbtn').onclick = async () => {
+  const id = $('cid').value.trim(); if (!id) return;
+  const d = await call('/api/history?creator=' + encodeURIComponent(id));
+  $('hist').innerHTML = d.invites.length ? `<table><tr><th>Invite</th><th>Campaign</th><th>Outcome</th><th>Fee</th><th>Standard / max</th></tr>` + d.invites.map((i) =>
+    `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.campaign)}</td><td>${pill(i.status)}</td><td>${i.fee ?? '-'}</td><td>${inr(i.standard_fee)} / ${inr(i.max_fee)}</td></tr>`).join('') + '</table>' : 'No history for that creator.';
+};
 setInterval(refresh, 10000);
 </script>
 </body>
