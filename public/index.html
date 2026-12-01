@@ -174,6 +174,23 @@
 </section>
 <section id="s-mail"></section>
 
+<section id="s-compose">
+  <h2>Email clients</h2>
+  <p class="lead">Write a personal note to one of the creators in the current campaign. It goes out in the same branded layout and is tagged with their invitation, so their reply lands in the right thread. Creators who asked not to be emailed again, or who were marked no response, are locked.</p>
+  <div class="card">
+    <p id="cnote" class="mut" style="margin-top:0"></p>
+    <div class="row">
+      <label>Creator<br><select id="cto"></select></label>
+      <label>Start from<br><select id="ctpl"><option value="">Write my own</option><option value="follow">Friendly follow-up</option><option value="deadline">Posting deadline reminder</option><option value="thanks">Thank you</option></select></label>
+    </div>
+    <p><label>Subject<br><input id="csub" size="50" maxlength="120" placeholder="A note from Glowleaf"></label><br>
+      <span class="mut" style="font-size:.82rem">The invitation id is added in front of the subject automatically.</span></p>
+    <p><label>Message (up to 2000 characters)<br><textarea id="cmsg" rows="7" maxlength="2000" placeholder="Write your message. Leave a blank line between paragraphs."></textarea></label></p>
+    <div class="row"><button class="alt" id="cprev">Preview</button><button id="csend">Send email</button><span id="cres" class="mut"></span></div>
+    <iframe id="cframe" class="mailframe" sandbox title="Email preview" hidden></iframe>
+  </div>
+</section>
+
 <section id="s-report">
   <h2>Send report by email</h2>
   <p class="lead">Write a message and enter who should get it. They receive your message followed by the current run's report: one line per invitation, the totals, and anything waiting for a decision.</p>
@@ -199,7 +216,7 @@
 
 <script>
 const TABS = [['dash', 'Dashboard'], ['upload', 'Upload'], ['inv', 'Invitations'], ['esc', 'Escalations'], ['save', 'Savings'],
-  ['reply', 'Replies'], ['checks', 'Reply checks'], ['score', 'Scorecards'], ['mail', 'Emails'], ['report', 'Send report'], ['hist', 'History'], ['export', 'Export']];
+  ['reply', 'Replies'], ['checks', 'Reply checks'], ['score', 'Scorecards'], ['mail', 'Emails'], ['compose', 'Email clients'], ['report', 'Send report'], ['hist', 'History'], ['export', 'Export']];
 const CHIPS = ['Sounds good, I\'m in', 'Could you do 12k?', 'I want 20000', 'haan theek hai, ho jayega', 'I need exclusivity for 6 months',
   'Can I reuse the content in my own ads?', 'hmm let me think', 'Please stop emailing me', 'This is a scam, I will call my lawyer'];
 const STATUS = ['CONFIRMED', 'ESCALATED', 'PENDING', 'DECLINED', 'NO_RESPONSE'];
@@ -374,7 +391,7 @@ function mails(d) {
   ${list.map(({ m, ix }) => `<div class="card" style="margin-top:.8rem"><div class="row"><b>${esc(m.subject)}</b><span class="tag">${mailKind(m)}</span><span class="tag">${esc(mailState(m))}</span></div><span class="mut">to ${esc(m.to)} · ${tm(m.at)}</span>
     ${mailHtml?.[ix] ? `<iframe class="mailframe" data-ix="${ix}" sandbox title="Email preview"></iframe>` : ''}
     <details${mailHtml?.[ix] ? '' : ' open'}><summary>Plain-text version</summary><div class="mail">${esc(m.body)}</div></details></div>`).join('')}`;
-  document.querySelectorAll('.mailframe').forEach((fr) => { fr.srcdoc = mailHtml[fr.dataset.ix]; }); // sandboxed: no scripts run
+  document.querySelectorAll('#s-mail .mailframe').forEach((fr) => { fr.srcdoc = mailHtml[fr.dataset.ix]; }); // sandboxed: no scripts run
 }
 async function loadMailHtml() {
   if (!runId) return;
@@ -404,6 +421,7 @@ function render(d) {
   if (keep) sel.value = keep;
   $('send').disabled = $('tick').disabled = !d || d.demo;
   $('rsend').disabled = !d || d.rejected;
+  composeOptions(d);
   $('rmsg').textContent = d?.demo ? 'Sample data is already played out. Upload a file to try your own replies.' : '';
   const n = d ? d.invites.filter((i) => i.status === 'ESCALATED' && !i.resolution).length : 0;
   document.querySelector('[data-t="esc"]').textContent = 'Escalations' + (n ? ` (${n})` : '');
@@ -442,7 +460,7 @@ const NAME = Object.fromEntries(TABS);
 const GROUPS = [{ t: 'dash', label: 'Dashboard' },
   { id: 'campaign', label: 'Campaign', items: ['upload', 'inv', 'esc', 'reply'] },
   { id: 'insights', label: 'Insights', items: ['save', 'checks', 'score', 'hist'] },
-  { id: 'reports', label: 'Reports', items: ['mail', 'report', 'export'] }];
+  { id: 'reports', label: 'Mail', items: ['mail', 'compose', 'report', 'export'] }];
 const CARET = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5"/></svg>';
 $('tabs').innerHTML = GROUPS.map((g) => g.t ? `<button data-t="${g.t}">${g.label}</button>`
   : `<div class="grp"><button class="gbtn" data-g="${g.id}" aria-haspopup="menu" aria-expanded="false">${g.label}<span class="badge" hidden></span>${CARET}</button>
@@ -534,6 +552,56 @@ $('send').onclick = async () => {
   refresh();
 };
 $('tick').onclick = async () => { const d = await post('/api/tick', { run_id: runId, force: true }); if (d.run_id) render(d); };
+// ---- Email clients page ----
+const TPL = {
+  follow: { subject: 'Following up: {campaign}', body: 'Just following up on {campaign}. Let us know if you have any questions or if there is anything we can help with.' },
+  deadline: { subject: 'Posting deadline for {campaign}', body: 'A friendly reminder that the posting deadline for {campaign} is {deadline}. The deliverables are: {deliverables}.\n\nTell us if you need anything from our side to hit that date.' },
+  thanks: { subject: 'Thank you: {campaign}', body: 'Thank you for being part of {campaign}. We really appreciate your work and hope to collaborate again soon.' },
+};
+const fillTpl = (t, i) => t.replace(/\{(\w+)\}/g, (_, k) => ({ campaign: i.campaign, deadline: i.deadline, deliverables: i.deliverables }[k] ?? ''));
+const cinv = () => last?.invites.find((i) => i.invite_id === $('cto').value);
+function composeOptions(d) {
+  const sel = $('cto'), keep = sel.value;
+  sel.innerHTML = (d?.invites ?? []).map((i) => {
+    const locked = i.opted_out || i.status === 'NO_RESPONSE';
+    return `<option value="${esc(i.invite_id)}"${locked ? ' disabled' : ''}>${esc(i.creator)} · ${esc(i.invite_id)} · ${esc(LABEL[i.status] || i.status)}${i.opted_out ? ' (asked not to be emailed)' : i.status === 'NO_RESPONSE' ? ' (no response)' : ''}</option>`;
+  }).join('');
+  if (keep && [...sel.options].some((o) => o.value === keep && !o.disabled)) sel.value = keep;
+  else sel.value = ([...sel.options].find((o) => !o.disabled) || {}).value ?? '';
+  const off = !d || d.demo || d.rejected;
+  ['cto', 'ctpl', 'csub', 'cmsg', 'cprev', 'csend'].forEach((id) => { $(id).disabled = off; });
+  $('cnote').textContent = d?.demo ? 'You are looking at the sample data, which never sends email. Upload a roster of your own to email its creators.' : !d ? 'Upload a roster first.' : '';
+}
+const applyTpl = () => {
+  const i = cinv(); if (!i) return;
+  const t = TPL[$('ctpl').value];
+  if (t) { $('csub').value = fillTpl(t.subject, i); $('cmsg').value = fillTpl(t.body, i); }
+  else if (!$('csub').value) $('csub').value = 'A note from Glowleaf: ' + i.campaign;
+  $('cframe').hidden = true;
+};
+$('cto').onchange = $('ctpl').onchange = applyTpl;
+const composeCall = async (preview) => {
+  const r = await fetch('/api/send', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ run_id: runId, invite_id: $('cto').value, subject: $('csub').value, message: $('cmsg').value, preview }) });
+  return { ok: r.ok, d: await r.json().catch(() => ({})) };
+};
+$('cprev').onclick = async () => {
+  const { ok, d } = await composeCall(true);
+  $('cres').className = ok ? 'mut' : 'err';
+  $('cframe').hidden = !ok;
+  if (ok) { $('cframe').srcdoc = d.html; $('cres').textContent = `Preview for ${d.to}: ${d.subject}`; }
+  else $('cres').textContent = d.error || 'Could not build the preview.';
+};
+$('csend').onclick = async () => {
+  const i = cinv(); if (!i) return;
+  if (!confirm(`Send this email to ${i.creator} <${i.email}>?`)) return;
+  $('csend').disabled = true;
+  const { ok, d } = await composeCall(false);
+  $('csend').disabled = false;
+  $('cres').className = ok ? 'mut' : 'err';
+  $('cres').textContent = ok ? `Sent to ${d.to}: ${d.state}` : (d.error || 'Could not send the email.');
+  if (ok) { $('cmsg').value = ''; $('cframe').hidden = true; render(d.run); }
+};
 $('rsend').onclick = async () => {
   const r = await fetch('/api/report', { method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ run_id: runId, to: $('rto').value, subject: $('rsub').value, message: $('rmsgbody').value }) });

@@ -415,3 +415,72 @@ test('email HTML is stored outside the run row and still served on request', asy
   const stored = await storeGet(`run:${run}`);
   assert.ok(stored.outbox.every((m) => m.html === undefined && m.hh === 1), 'html must not bloat the run row');
 });
+
+import sendApi from '../api/send.js';
+
+test('Email clients: personal email to a creator, with safeguards', async () => {
+  const sent = [];
+  globalThis.__mailTransport = { sendMail: async (o) => { sent.push(o); } };
+  process.env.GMAIL_USER = 'me@gmail.com';
+  try {
+    const cs = [creators[0], ['R1', 'Real One', 'real.one@gmail.com', 'Skincare', 10000, 14000], ['R2', 'Opt Out', 'opt.out@gmail.com', 'Skincare', 5000, 6000],
+      ['R3', 'Silent', 'silent@gmail.com', 'Skincare', 5000, 6000], ['R4', 'Fake', 'fake@example.com', 'Skincare', 5000, 6000]];
+    const run = (await up(xlsx(cs, [inv('INV-M1', 'R1'), inv('INV-M2', 'R2'), inv('INV-M3', 'R3'), inv('INV-M4', 'R4')]))).json.run_id;
+    sent.length = 0;
+    const snd = (b) => call(sendApi, 'POST', { json: { run_id: run, ...b } });
+
+    const pv = await snd({ invite_id: 'INV-M1', message: 'Hi, quick note.\n\nSee you soon.', preview: true });
+    assert.equal(pv.code, 200);
+    assert.match(pv.json.html, /A note for you, Real/);
+    assert.equal(sent.length, 0, 'preview must not send');
+
+    const ok = await snd({ invite_id: 'INV-M1', subject: 'Shipping update', message: 'Your parcel is on its way.\n\nThanks!' });
+    assert.equal(ok.code, 200);
+    assert.equal(ok.json.state, 'delivered');
+    assert.equal(sent.at(-1).to, 'real.one@gmail.com');
+    assert.equal(sent.at(-1).subject, '[INV-M1] Shipping update'); // invite id is always added in front
+    assert.match(sent.at(-1).html, /Your parcel is on its way/);
+    assert.match(sent.at(-1).text, /Your parcel is on its way/);
+    const st = (await call(status, 'GET', { url: `/api/status?run_id=${run}` })).json;
+    assert.ok(st.invites[0].events.some((e) => /personal email/.test(e.what)));
+    assert.equal(st.invites[0].manual_sent, 1);
+
+    assert.equal((await snd({ invite_id: 'INV-M1', message: '   ' })).code, 400);
+    assert.equal((await snd({ invite_id: 'INV-M1', message: 'x'.repeat(2001) })).code, 400);
+    assert.equal((await snd({ invite_id: 'INV-NOPE', message: 'hi' })).code, 404);
+    assert.equal((await call(sendApi, 'POST', { json: { run_id: 'nope', invite_id: 'INV-M1', message: 'hi' } })).code, 404);
+
+    // a creator who asked not to be emailed again can never be emailed
+    await say(run, 'INV-M2', 'Please stop emailing me');
+    const blocked = await snd({ invite_id: 'INV-M2', message: 'hello again' });
+    assert.equal(blocked.code, 409);
+    assert.match(blocked.json.error, /asked not to be emailed/);
+    // fake test domains are recorded but never sent
+    const fake = await snd({ invite_id: 'INV-M4', message: 'hello' });
+    assert.match(fake.json.state, /reserved test address/);
+
+    // creator-typed text is escaped in the HTML
+    const evil = await snd({ invite_id: 'INV-M4', message: '<script>alert(1)</script>', preview: true });
+    assert.equal(evil.code, 200);
+    assert.ok(evil.json.html.length > 500 && !/<script>alert/.test(evil.json.html) && /&lt;script&gt;/.test(evil.json.html));
+
+    // cap per creator: 3 in total
+    await snd({ invite_id: 'INV-M1', message: 'two' }); await snd({ invite_id: 'INV-M1', message: 'three' });
+    assert.equal((await snd({ invite_id: 'INV-M1', message: 'four' })).code, 429);
+
+    // a creator who was marked no response cannot be emailed either (done last: the timers affect every pending creator)
+    // and neither can a creator who was marked no response
+    await call(tickApi, 'POST', { json: { run_id: run, force: true } }); await call(tickApi, 'POST', { json: { run_id: run, force: true } });
+    assert.equal((await snd({ invite_id: 'INV-M3', message: 'hello' })).code, 409);
+
+    // sample data never sends
+    const demoRun = (await call(demoApi, 'POST')).json;
+    const d = await call(sendApi, 'POST', { json: { run_id: demoRun.run_id, invite_id: 'DEMO-001', message: 'hi' } });
+    assert.equal(d.code, 400);
+  } finally { delete globalThis.__mailTransport; delete process.env.GMAIL_USER; }
+});
+
+test('health check is served by the status route', async () => {
+  const r = await call(status, 'GET', { url: '/api/status?health=1' });
+  assert.equal(r.code, 200); assert.equal(r.json.ok, true);
+});

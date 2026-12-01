@@ -9,6 +9,8 @@ Upload a roster (.xlsx, sheets `Creators` + `Invitations`); the app emails creat
 | `POST /api/reply` | `{run_id?, invite_id, body}` simulates a creator's email reply |
 | `GET /api/status?run_id=` | statuses, `done`, and the full `outbox` (every email sent) |
 | `POST /api/tick` | `{run_id?, force?}` `force:true` skips the wait: 1st call sends the reminder, 2nd marks NO_RESPONSE |
+| `POST /api/send` | `{run_id?, invite_id, subject?, message, preview?}` personal email to one creator of the campaign (Email clients page). `preview:true` renders it without sending. Blocked for creators who opted out or were marked NO_RESPONSE; capped at 3 per creator, 30 per campaign |
+| `GET /api/health` | up/down plus database round-trip time (served by the status route) |
 
 Statuses: `PENDING`, `CONFIRMED`, `DECLINED`, `NO_RESPONSE`, `ESCALATED`.
 Emails are recorded in the outbox (not delivered). Subjects: `[INV-001] ...`, `ESCALATION [INV-004]`, `Creator outreach summary`.

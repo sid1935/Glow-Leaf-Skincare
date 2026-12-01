@@ -1,1 +1,16 @@
-{ "regions": ["sin1"], "functions": { "api/*.js": { "maxDuration": 60 } } }
+{
+  "regions": [
+    "sin1"
+  ],
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/health",
+      "destination": "/api/status?health=1"
+    }
+  ]
+}
