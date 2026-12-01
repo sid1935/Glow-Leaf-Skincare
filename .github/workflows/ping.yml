@@ -1,0 +1,13 @@
+# Wakes the app every ~5 minutes so it reads creator email replies and applies reminder timers.
+# Vercel's free plan has no scheduler finer than daily. GitHub runs this on a best-effort basis (can lag by a few minutes).
+name: ping
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Visit the status endpoint
+        run: curl -sS --max-time 40 -w '\nHTTP %{http_code}\n' https://glow-leaf-skincare.vercel.app/api/status || true
