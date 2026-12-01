@@ -87,6 +87,18 @@
 <section id="s-checks"></section>
 <section id="s-mail"></section>
 
+<section id="s-report">
+  <h2>Send report by email</h2>
+  <p class="lead">Write a message and enter who should get it. They receive your message followed by the current run's report: one line per invitation, the totals, and anything waiting for a decision.</p>
+  <div class="card">
+    <p><label>To<br><input id="rto" type="email" placeholder="name@example.com" size="36" autocomplete="off"></label></p>
+    <p><label>Subject (optional)<br><input id="rsub" placeholder="Creator outreach report" size="36" maxlength="120"></label></p>
+    <p><label>Your message (optional, up to 500 characters)<br><textarea id="rmsgbody" rows="4" maxlength="500" placeholder="e.g. Hi team, here is where the Glow Serum campaign stands."></textarea></label></p>
+    <p><button id="rsend">Send report</button> <span id="rres" class="mut"></span></p>
+    <p class="mut">Up to 5 reports per run. Fake test domains (like example.com) are never emailed.</p>
+  </div>
+</section>
+
 <section id="s-hist">
   <h2>History</h2>
   <p class="lead">Past runs, and how any one creator has negotiated across them.</p>
@@ -99,7 +111,7 @@
 
 <script>
 const TABS = [['dash', 'Dashboard'], ['upload', 'Upload'], ['inv', 'Invitations'], ['esc', 'Escalations'], ['save', 'Savings'],
-  ['reply', 'Replies'], ['checks', 'Reply checks'], ['mail', 'Emails'], ['hist', 'History'], ['export', 'Export']];
+  ['reply', 'Replies'], ['checks', 'Reply checks'], ['mail', 'Emails'], ['report', 'Send report'], ['hist', 'History'], ['export', 'Export']];
 const CHIPS = ['Sounds good, I\'m in', 'Could you do 12k?', 'I want 20000', 'haan theek hai, ho jayega', 'I need exclusivity for 6 months',
   'Can I reuse the content in my own ads?', 'hmm let me think', 'Please stop emailing me', 'This is a scam, I will call my lawyer'];
 const STATUS = ['CONFIRMED', 'ESCALATED', 'PENDING', 'DECLINED', 'NO_RESPONSE'];
@@ -122,7 +134,7 @@ const replies = (d) => d.invites.flatMap((i) => i.events.filter((e) => e.why?.st
   invite: i.invite_id, creator: i.creator, at: e.at, text: e.what.replace(/^Creator replied: "/, '').replace(/"$/, ''), read: e.why.replace('Read as: ', ''), i })));
 const kind = (s) => s.startsWith('asked for') ? 'fee ask' : s.replace('_', ' ');
 const hinglish = (s) => /[ऀ-ॿ]|\b(haan|han ji|theek|thik|chalega|ho jayega|nahi|nahin|bilkul|mat bhejo|kar do|karo)\b/i.test(s);
-const mailKind = (m) => m.subject.startsWith('ESCALATION') ? 'escalation' : m.subject === 'Creator outreach summary' ? 'summary' : /Reminder:/.test(m.subject) ? 'reminder' : /Collaboration offer/.test(m.subject) ? 'offer' : m.subject.includes('rejected') ? 'file error' : 'reply';
+const mailKind = (m) => m.kind === 'report' ? 'report' : m.subject.startsWith('ESCALATION') ? 'escalation' : m.subject === 'Creator outreach summary' ? 'summary' : /Reminder:/.test(m.subject) ? 'reminder' : /Collaboration offer/.test(m.subject) ? 'offer' : m.subject.includes('rejected') ? 'file error' : 'reply';
 const mailState = (m) => m.sent ? 'delivered' : m.error ? (m.error.startsWith('skipped') ? 'skipped (test address)' : 'failed') : 'recorded only';
 
 // ---- renderers ----
@@ -224,6 +236,7 @@ function render(d) {
   sel.innerHTML = (d?.invites ?? []).map((i) => `<option>${esc(i.invite_id)}</option>`).join('');
   if (keep) sel.value = keep;
   $('send').disabled = $('tick').disabled = !d || d.demo;
+  $('rsend').disabled = !d || d.rejected;
   $('rmsg').textContent = d?.demo ? 'Sample data is already played out. Upload a file to try your own replies.' : '';
   const n = d ? d.invites.filter((i) => i.status === 'ESCALATED' && !i.resolution).length : 0;
   document.querySelector('[data-t="esc"]').textContent = 'Escalations' + (n ? ` (${n})` : '');
@@ -276,6 +289,14 @@ $('send').onclick = async () => {
   refresh();
 };
 $('tick').onclick = async () => { const d = await post('/api/tick', { run_id: runId, force: true }); if (d.run_id) render(d); };
+$('rsend').onclick = async () => {
+  const r = await fetch('/api/report', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ run_id: runId, to: $('rto').value, subject: $('rsub').value, message: $('rmsgbody').value }) });
+  const d = await r.json().catch(() => ({}));
+  $('rres').className = r.ok ? 'mut' : 'err';
+  $('rres').textContent = r.ok ? `To ${d.to}: ${d.state}` : (d.error || 'Could not send the report.');
+  if (d.run) render(d.run);
+};
 $('hbtn').onclick = async () => {
   const id = $('cid').value.trim(); if (!id) return;
   const d = await call('/api/history?creator=' + encodeURIComponent(id));

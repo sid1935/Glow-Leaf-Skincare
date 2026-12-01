@@ -189,3 +189,38 @@ test('Gmail delivery: real addresses sent from the Gmail account, reserved test 
     delete globalThis.__mailTransport; delete process.env.GMAIL_USER; delete process.env.EMAIL_FROM;
   }
 });
+
+import reportApi from '../api/report.js';
+
+test('report email: goes to the typed address with the typed message; validated and capped', async () => {
+  const sent = [];
+  globalThis.__mailTransport = { sendMail: async (o) => { sent.push(o); } };
+  process.env.GMAIL_USER = 'me@gmail.com';
+  try {
+    const r = (await up(xlsx(creators, [inv('INV-070', 'C001'), inv('INV-071', 'C002')]))).json.run_id;
+    await say(r, 'INV-070', 'Yes, deal');
+    const rep = (b) => call(reportApi, 'POST', { json: { run_id: r, ...b } });
+
+    assert.equal((await rep({ to: 'not-an-email' })).code, 400);
+    assert.equal((await rep({ to: 'a@gmail.com', subject: 'Creator outreach summary' })).code, 400);
+    assert.equal((await rep({ to: 'a@gmail.com', subject: 'x'.repeat(121) })).code, 400);
+
+    const ok = await rep({ to: 'boss@gmail.com', subject: 'Weekly update', message: 'Hi team, status below.' });
+    assert.equal(ok.code, 200);
+    assert.equal(ok.json.state, 'delivered');
+    const mail = sent.find((o) => o.to === 'boss@gmail.com');
+    assert.equal(mail.subject, 'Weekly update');
+    assert.match(mail.text, /^Hi team, status below\./);
+    assert.match(mail.text, /INV-070 \| CONFIRMED \| 10000\nINV-071 \| PENDING \| -/);
+    assert.match(mail.text, /Confirmed 1 of 2/);
+    // the real summary email is untouched by reports
+    assert.equal(ok.json.run.outbox.filter((m) => m.subject === 'Creator outreach summary').length, 0);
+
+    assert.equal((await rep({ to: 'fake@example.com' })).json.state, 'skipped: reserved test address');
+    for (let n = 0; n < 5; n++) await rep({ to: 'boss@gmail.com' });
+    assert.equal((await rep({ to: 'boss@gmail.com' })).code, 429);
+    assert.equal((await call(reportApi, 'POST', { json: { run_id: 'nope', to: 'a@gmail.com' } })).code, 404);
+  } finally {
+    delete globalThis.__mailTransport; delete process.env.GMAIL_USER;
+  }
+});
