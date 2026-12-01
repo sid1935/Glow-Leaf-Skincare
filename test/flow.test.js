@@ -185,3 +185,26 @@ test('real delivery sends to real addresses only, never to reserved test domains
     globalThis.fetch = realFetch; delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM;
   }
 });
+
+test('Brevo delivery: sender parsed from EMAIL_FROM, api-key header, reserved domains skipped', async () => {
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { calls.push({ url, key: o.headers['api-key'], body: JSON.parse(o.body) }); return { ok: true, status: 201 }; };
+  process.env.BREVO_API_KEY = 'bk'; process.env.EMAIL_FROM = 'Glowleaf Team <me@gmail.com>';
+  try {
+    const c = [creators[0], ['C100', 'Real', 'real.person@gmail.com', 'x', 1000, 2000], ['C101', 'Fake', 'fake@example.com', 'x', 1000, 2000]];
+    await up(xlsx(c, [inv('INV-060', 'C100', 'boss@gmail.com'), inv('INV-061', 'C101', 'boss@gmail.com')]));
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://api.brevo.com/v3/smtp/email');
+    assert.equal(calls[0].key, 'bk');
+    assert.deepEqual(calls[0].body.sender, { email: 'me@gmail.com', name: 'Glowleaf Team' });
+    assert.deepEqual(calls[0].body.to, [{ email: 'real.person@gmail.com' }]);
+    assert.match(calls[0].body.subject, /^\[INV-060\]/);
+    process.env.EMAIL_FROM = 'bare@gmail.com';
+    calls.length = 0;
+    await up(xlsx(c, [inv('INV-062', 'C100', 'boss@gmail.com')]));
+    assert.deepEqual(calls[0].body.sender, { email: 'bare@gmail.com' });
+  } finally {
+    globalThis.fetch = realFetch; delete process.env.BREVO_API_KEY; delete process.env.EMAIL_FROM;
+  }
+});
