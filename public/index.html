@@ -29,6 +29,7 @@
   .badge{background:var(--c-dec);color:#fff;border-radius:99px;font-size:.68rem;font-weight:700;padding:0 .42rem;line-height:1.45}
   .menu{position:absolute;top:calc(100% + 10px);left:0;min-width:210px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 16px 44px rgba(30,60,80,.2);padding:6px;z-index:30}
   .menu[hidden]{display:none}
+  .menu::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
   nav .menu button{display:block;width:100%;text-align:left;border-radius:14px;padding:.55rem .9rem;font-size:.9rem}
   nav .menu button:focus-visible,.gbtn:focus-visible,nav button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
   .tools{display:flex;align-items:center;gap:.5rem}
@@ -447,20 +448,30 @@ $('tabs').innerHTML = GROUPS.map((g) => g.t ? `<button data-t="${g.t}">${g.label
   : `<div class="grp"><button class="gbtn" data-g="${g.id}" aria-haspopup="menu" aria-expanded="false">${g.label}<span class="badge" hidden></span>${CARET}</button>
      <div class="menu" role="menu" hidden>${g.items.map((k) => `<button role="menuitem" data-t="${k}">${NAME[k]}</button>`).join('')}</div></div>`).join('');
 const closeMenus = () => document.querySelectorAll('.menu').forEach((m) => { m.hidden = true; m.style.left = m.style.right = ''; m.previousElementSibling.setAttribute('aria-expanded', 'false'); });
+const openMenu = (g, fromKeyboard = false) => {
+  closeMenus();
+  const m = g.nextElementSibling;
+  m.hidden = false; g.setAttribute('aria-expanded', 'true');
+  if (m.getBoundingClientRect().right > innerWidth - 8) { m.style.left = 'auto'; m.style.right = '0'; } // keep it on screen
+  if (fromKeyboard) m.querySelector('button').focus();
+};
 $('tabs').onclick = (e) => {
   const g = e.target.closest('.gbtn');
   if (g) {
-    const m = g.nextElementSibling, wasOpen = !m.hidden;
-    closeMenus();
-    if (!wasOpen) {
-      m.hidden = false; g.setAttribute('aria-expanded', 'true');
-      if (m.getBoundingClientRect().right > innerWidth - 8) { m.style.left = 'auto'; m.style.right = '0'; } // keep it on screen
-      if (e.detail === 0) m.querySelector('button').focus(); // opened from the keyboard
-    }
+    const wasOpen = !g.nextElementSibling.hidden;
+    // with a mouse the menu is already open from hovering, so a click keeps it open; touch and keyboard toggle it
+    if (e.pointerType === 'mouse' && wasOpen) return;
+    if (wasOpen) closeMenus(); else openMenu(g, e.detail === 0);
     return;
   }
   const b = e.target.closest('button[data-t]'); if (b) show(b.dataset.t);
 };
+// hover opens a menu (mouse only); leaving closes it after a short pause so the pointer can travel to the items
+let leaveTimer;
+document.querySelectorAll('.grp').forEach((grp) => {
+  grp.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(leaveTimer); if (grp.querySelector('.menu').hidden) openMenu(grp.querySelector('.gbtn')); });
+  grp.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; leaveTimer = setTimeout(closeMenus, 220); });
+});
 document.addEventListener('click', (e) => { if (!e.target.closest('.grp')) closeMenus(); });
 document.addEventListener('keydown', (e) => {
   const c = e.target.closest?.('.card[data-go]');
