@@ -14,7 +14,7 @@ Statuses: `PENDING`, `CONFIRMED`, `DECLINED`, `NO_RESPONSE`, `ESCALATED`.
 Emails are recorded in the outbox (not delivered). Subjects: `[INV-001] ...`, `ESCALATION [INV-004]`, `Creator outreach summary`.
 
 ## Env vars
-- `ANTHROPIC_API_KEY` (reply classifier; regex fallback if unset). Optional `ANTHROPIC_MODEL`.
+- `OPENROUTER_API_KEY` (or `ANTHROPIC_API_KEY` holding an OpenRouter key); reply classifier, regex fallback if unset. Optional `OPENROUTER_MODEL`.
 - `DATABASE_URL` (Neon Postgres; Vercel's Neon integration sets it). In-memory if unset (local only).
 - Optional `REMIND_AFTER_MIN` / `GIVEUP_AFTER_MIN` (default 30 / 30).
 
