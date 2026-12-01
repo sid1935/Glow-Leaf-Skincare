@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glowleaf Creator Outreach</title>
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#1d2b22}
+  h1{margin-bottom:.2rem} .card{border:1px solid #cfd8d2;border-radius:8px;padding:1rem;margin:1rem 0}
+  button{background:#2e7d4f;color:#fff;border:0;border-radius:6px;padding:.5rem 1rem;cursor:pointer}
+  button.alt{background:#fff;color:#2e7d4f;border:1px solid #2e7d4f}
+  input,select,textarea{font:inherit;padding:.4rem;margin:.2rem 0;max-width:100%}
+  textarea{width:100%} table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #e3e8e5;padding:.3rem .5rem;text-align:left}
+  .err{color:#b3261e} .mail{border-left:3px solid #2e7d4f;padding-left:.6rem;margin:.6rem 0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Glowleaf Creator Outreach</h1>
+<p>Upload the campaign roster (.xlsx with sheets <b>Creators</b> and <b>Invitations</b>).</p>
+
+<div class="card">
+  <input type="file" id="file" accept=".xlsx">
+  <button id="up">Upload &amp; start outreach</button>
+  <div id="msg"></div>
+</div>
+
+<div class="card" id="runcard" hidden>
+  <b>Run <span id="rid"></span></b> — <span id="state"></span>
+  <table><thead><tr><th>Invite</th><th>Status</th><th>Fee</th></tr></thead><tbody id="rows"></tbody></table>
+  <h3>Simulate a creator reply</h3>
+  <select id="inv"></select>
+  <textarea id="body" rows="3" placeholder="e.g. Sounds good, I'll do it for 12000"></textarea>
+  <button id="send">Send reply</button>
+  <button class="alt" id="tick">Skip time (reminder / no response)</button>
+  <h3>Outbox</h3>
+  <div id="outbox"></div>
+</div>
+
+<script>
+let runId = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+function render(d) {
+  runId = d.run_id;
+  $('runcard').hidden = false;
+  $('rid').textContent = d.run_id;
+  $('state').textContent = d.rejected ? 'REJECTED' : d.done ? 'all invitations dealt with' : 'in progress';
+  $('rows').innerHTML = d.invites.map((i) => `<tr><td>${esc(i.invite_id)}</td><td>${i.status}</td><td>${i.fee ?? '-'}</td></tr>`).join('');
+  const sel = $('inv'), keep = sel.value;
+  sel.innerHTML = d.invites.map((i) => `<option>${esc(i.invite_id)}</option>`).join('');
+  if (keep) sel.value = keep;
+  $('outbox').innerHTML = d.outbox.map((m) => `<div class="mail"><b>To:</b> ${esc(m.to)}<br><b>Subject:</b> ${esc(m.subject)}<br>${esc(m.body)}</div>`).join('');
+}
+async function call(path, opts) {
+  const r = await fetch(path, opts);
+  const d = await r.json();
+  if (d.errors?.length || (!r.ok && d.detail)) $('msg').innerHTML = `<p class="err">${(d.errors || [d.detail]).map(esc).join('<br>')}</p>`;
+  else $('msg').textContent = '';
+  return d;
+}
+$('up').onclick = async () => {
+  const f = $('file').files[0];
+  if (!f) { $('msg').innerHTML = '<p class="err">Choose an .xlsx file first.</p>'; return; }
+  const fd = new FormData(); fd.append('file', f);
+  const d = await call('/api/upload', { method: 'POST', body: fd });
+  if (d.run_id) render(d);
+};
+const post = (path, obj) => call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(obj) });
+const refresh = async () => { if (runId) render(await call('/api/status?run_id=' + runId)); };
+$('send').onclick = async () => { await post('/api/reply', { run_id: runId, invite_id: $('inv').value, body: $('body').value }); $('body').value = ''; refresh(); };
+$('tick').onclick = async () => render(await post('/api/tick', { run_id: runId, force: true }));
+setInterval(refresh, 10000);
+</script>
+</body>
+</html>
