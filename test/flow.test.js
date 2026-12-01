@@ -404,3 +404,14 @@ test('NUL bytes in a reply or a spreadsheet cell do not crash; blank-but-present
   assert.equal(ok.code, 200, JSON.stringify(ok.json.errors));
   assert.equal(ok.json.invites.length, 1);
 });
+
+test('email HTML is stored outside the run row and still served on request', async () => {
+  const run = (await up(xlsx(creators, [inv('INV-H1', 'C001')]))).json.run_id;
+  const plain = (await call(status, 'GET', { url: `/api/status?run_id=${run}` })).json;
+  assert.ok(plain.outbox.every((m) => m.html === undefined)); // not in the normal (polled) view
+  const rich = (await call(status, 'GET', { url: `/api/status?run_id=${run}&html=1` })).json;
+  assert.match(rich.outbox[0].html, /<h1[^>]*>.*Riya|<h1/s);
+  assert.match(rich.outbox[0].html, /Glowleaf/);
+  const stored = await storeGet(`run:${run}`);
+  assert.ok(stored.outbox.every((m) => m.html === undefined && m.hh === 1), 'html must not bloat the run row');
+});

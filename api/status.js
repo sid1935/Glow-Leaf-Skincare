@@ -1,4 +1,4 @@
-import { findRun, tick, publicView } from '../lib/engine.js';
+import { findRun, tick, publicView, attachHtml } from '../lib/engine.js';
 import { maybeCheckInbox } from '../lib/inbox.js';
 import { route, send } from '../lib/http.js';
 
@@ -12,5 +12,6 @@ export default route('GET', async (req, res) => {
     run = await findRun(run.id, null); // a reply may have just been processed
   }
   if (!run.rejected) run = await tick(run); // returns the fresh copy
-  send(res, 200, publicView(run, q.get('html') === '1'));
+  const view = publicView(run);
+  send(res, 200, q.get('html') === '1' ? await attachHtml(view, run) : view);
 });
