@@ -4,56 +4,113 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Glowleaf Creator Outreach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap">
 <style>
-  :root{--g:#2e7d4f;--ink:#1d2b22;--mut:#5d6b63;--line:#dfe6e1;--bg:#f4f8f5;--card:#fff;--soft:#eef4f0;
-    --c-conf:#2e9d5f;--c-dec:#d9534f;--c-nr:#9aa5a0;--c-esc:#e8a317;--c-pen:#3b7ddd}
-  @media (prefers-color-scheme:dark){:root{--g:#52c07f;--ink:#e6efe9;--mut:#9fb0a6;--line:#2c3a32;--bg:#101712;--card:#17211b;--soft:#1e2b23}}
-  *{box-sizing:border-box} body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
-  header{padding:1rem 1rem 0;max-width:1100px;margin:0 auto} header h1{margin:0;font-size:1.4rem}
-  header p{margin:.1rem 0 .8rem;color:var(--mut)}
-  nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-  nav .in{max-width:1100px;margin:0 auto;display:flex;gap:.2rem;overflow-x:auto;padding:0 1rem}
-  nav button{background:none;color:var(--mut);border:0;border-bottom:3px solid transparent;border-radius:0;padding:.6rem .8rem;white-space:nowrap;cursor:pointer;font:inherit}
-  nav button.on{color:var(--g);border-color:var(--g);font-weight:600}
-  main{max-width:1100px;margin:0 auto;padding:1rem 1rem 3rem}
+  :root{--page:#ffe88f;--shell:#f2f8fb;--card:#f9fcfe;--line:#e2ebf0;--ink:#171a1c;--mut:#8a9199;--soft:#eaf1f5;
+    --amber:#f4a91b;--amber2:#ffd75e;--g:#171a1c;
+    --c-conf:#2fbf6a;--c-dec:#ee4b43;--c-nr:#6c7684;--c-esc:#f4a91b;--c-pen:#171a1c;
+    --shadow:0 6px 22px rgba(60,90,110,.07)}
+  *{box-sizing:border-box}
+  body{font:15px/1.5 'Urbanist','Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;background:var(--page);color:var(--ink);padding:18px;color-scheme:light}
+  .shell{max-width:1220px;margin:0 auto;background:var(--shell);border-radius:30px;padding:18px 22px 34px;min-height:calc(100vh - 36px);
+    box-shadow:0 0 0 6px rgba(255,255,255,.4),0 24px 60px rgba(190,140,0,.22)}
+  .top{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
+  .logo{display:flex;align-items:center;gap:.55rem;font-weight:700;font-size:1.1rem}
+  .logo i{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-style:normal;font-size:.8rem}
+  nav{flex:1;display:flex;justify-content:center;min-width:0}
+  nav .in{display:flex;gap:2px;background:#fff;border-radius:99px;padding:4px;overflow-x:auto;max-width:100%;box-shadow:0 2px 14px rgba(30,60,80,.08);scrollbar-width:none}
+  nav .in::-webkit-scrollbar{display:none}
+  nav button{background:none;color:#59616a;border:0;border-radius:99px;padding:.38rem .85rem;white-space:nowrap;cursor:pointer;font:inherit;font-size:.85rem;font-weight:500}
+  nav button:hover{background:var(--soft)} nav button.on{background:var(--soft);color:var(--ink);font-weight:700}
+  .tools{display:flex;align-items:center;gap:.5rem}
+  .iconbtn{width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--line);color:var(--ink);padding:0;display:grid;place-items:center;cursor:pointer;position:relative;font-size:1rem}
+  .iconbtn.dot::after{content:'';position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--c-dec);border:2px solid #fff}
+  .iconbtn svg{width:18px;height:18px}
+  main{padding:0}
   section{display:none} section.on{display:block}
-  h2{font-size:1.15rem;margin:.2rem 0 .3rem} h3{font-size:.8rem;margin:0 0 .5rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-  .lead{color:var(--mut);margin:0 0 1rem}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
-  .grid{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .ptitle h2{font-size:2.1rem;line-height:1.1;margin:.2rem 0 .2rem;font-weight:700;letter-spacing:-.02em}
+  .ptitle p{margin:0 0 1.1rem;color:var(--mut)}
+  h2{font-size:2.1rem;line-height:1.1;margin:.2rem 0 .3rem;font-weight:700;letter-spacing:-.02em}
+  h3{font-size:1.02rem;margin:0 0 .15rem;color:var(--ink);font-weight:600}
+  .sub{color:var(--mut);font-size:.82rem;margin:0 0 .7rem}
+  .lead{color:var(--mut);margin:0 0 1.1rem;max-width:62rem}
+  .card{background:var(--card);border:1px solid #fff;border-radius:24px;padding:1.1rem 1.25rem;box-shadow:var(--shadow)}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
   .span2{grid-column:span 2} @media(max-width:620px){.span2{grid-column:auto}}
-  .big{font-size:1.9rem;font-weight:700;line-height:1.1} .mut{color:var(--mut)} .err{color:#d9534f}
-  .kv{display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;border-bottom:1px dashed var(--line)} .kv:last-child{border:0}
-  button,.btn{background:var(--g);color:#fff;border:0;border-radius:8px;padding:.5rem 1rem;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
-  @media (prefers-color-scheme:dark){button,.btn{color:#08210f}}
-  button.alt,.btn.alt{background:transparent;color:var(--g);border:1px solid var(--g)} button.bad{background:#c0392b;color:#fff}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  input,select,textarea{font:inherit;padding:.5rem;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)} textarea{width:100%}
+  .big{font-size:2.3rem;font-weight:600;line-height:1.1;letter-spacing:-.02em}
+  .mut{color:var(--mut)} .err{color:var(--c-dec)}
+  .kv{display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;border-bottom:1px solid var(--line)} .kv:last-child{border:0}
+  button,.btn{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1d00;border:0;border-radius:99px;padding:.5rem 1.15rem;cursor:pointer;font:inherit;font-weight:600;text-decoration:none;display:inline-block}
+  button.alt,.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button.bad{background:var(--c-dec);color:#fff} button:disabled{opacity:.5;cursor:not-allowed}
+  nav button,.iconbtn,.chip{font-weight:500}
+  .btn.add{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 10px rgba(30,60,80,.06)}
+  input,select,textarea{font:inherit;padding:.55rem .8rem;max-width:100%;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)} textarea{width:100%}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--amber2);outline-offset:1px}
   .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
-  .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--soft);margin:.4rem 0}
+  .bar{display:flex;height:12px;border-radius:7px;overflow:hidden;background:var(--soft);margin:.4rem 0}
   .bar i{display:block;height:100%} .legend{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:.85rem}
   .dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.3rem}
-  .CONFIRMED{--c:var(--c-conf)}.DECLINED{--c:var(--c-dec)}.NO_RESPONSE{--c:var(--c-nr)}.ESCALATED{--c:var(--c-esc)}.PENDING{--c:var(--c-pen)}
-  .pill{display:inline-block;border-radius:99px;padding:.05rem .6rem;font-size:.78rem;font-weight:600;color:var(--c);border:1px solid var(--c)}
-  .tbl{overflow-x:auto} table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid var(--line);padding:.45rem .5rem;text-align:left;vertical-align:top}
-  th{color:var(--mut);font-size:.8rem;font-weight:600}
-  details summary{cursor:pointer;color:var(--g)}
-  .ev{border-left:3px solid var(--g);padding-left:.6rem;margin:.4rem 0} .ev small{color:var(--mut);display:block}
-  .mail{border-left:3px solid var(--line);padding-left:.6rem;margin:.5rem 0;white-space:pre-wrap;font-size:.9rem;overflow-wrap:anywhere}
-  .esc{border:1px solid var(--c-esc);border-radius:10px;padding:.7rem;margin:.6rem 0}
-  .tag{background:var(--soft);border-radius:6px;padding:.05rem .45rem;font-size:.78rem}
-  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
-  .chip{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:.2rem .7rem;font-size:.85rem}
-  .empty{text-align:center;padding:2rem 1rem;color:var(--mut)}
-  .demo{border:1px solid var(--c-esc);border-radius:6px;padding:.1rem .6rem;font-size:.8rem}
+  .CONFIRMED{--c:var(--c-conf);--t:#fff}.DECLINED{--c:var(--c-dec);--t:#fff}.NO_RESPONSE{--c:var(--c-nr);--t:#fff}.ESCALATED{--c:var(--c-esc);--t:#2a1d00}.PENDING{--c:var(--c-pen);--t:#fff}
+  .pill{display:inline-block;border-radius:99px;padding:.08rem .7rem;font-size:.74rem;font-weight:600;color:var(--t,#fff);background:var(--c)}
+  .tbl{overflow-x:auto} table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid var(--line);padding:.55rem .6rem;text-align:left;vertical-align:top}
+  th{color:var(--mut);font-size:.78rem;font-weight:600}
+  details summary{cursor:pointer;color:#a9760a;font-weight:600}
+  .ev{border-left:3px solid var(--amber);padding-left:.7rem;margin:.45rem 0} .ev small{color:var(--mut);display:block}
+  .mail{border-left:3px solid var(--line);padding-left:.7rem;margin:.5rem 0;white-space:pre-wrap;font-size:.9rem;overflow-wrap:anywhere}
+  .esc{border:1px solid var(--amber2);background:#fffaf0;border-radius:18px;padding:.8rem;margin:.6rem 0}
+  .tag{background:var(--soft);border-radius:99px;padding:.08rem .6rem;font-size:.76rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+  .chip{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:.25rem .8rem;font-size:.85rem}
+  .empty{text-align:center;padding:2.2rem 1rem;color:var(--mut)}
+  .demo{background:var(--amber2);border-radius:99px;padding:.1rem .7rem;font-size:.78rem;font-weight:600;vertical-align:middle}
+  /* dashboard */
+  .dgrid{display:grid;gap:14px;grid-template-columns:1fr 1.7fr 1fr;margin-bottom:14px}
+  .sgrid{display:grid;gap:14px;grid-template-columns:1.2fr 1fr 1fr 1fr 1fr;margin-bottom:14px}
+  .igrid{display:grid;gap:14px;grid-template-columns:repeat(4,1fr)}
+  @media(max-width:1000px){.dgrid{grid-template-columns:1fr 1fr}.dgrid .hero{grid-column:1/-1}.sgrid{grid-template-columns:repeat(2,1fr)}.igrid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:700px){.dgrid,.sgrid,.igrid{grid-template-columns:1fr}.shell{border-radius:0;padding:14px 14px 28px;min-height:100vh}body{padding:0}nav{order:3;flex-basis:100%}.tools{margin-left:auto}.ptitle h2,h2{font-size:1.7rem}}
+  .cardhead{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
+  .round{width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0;font-size:.95rem;flex:none}
+  .num{font-size:2.5rem;font-weight:500;letter-spacing:-.03em;line-height:1.05;white-space:nowrap} .num small{font-size:inherit;color:#b6bec6}
+  .lab{color:var(--mut);font-size:.82rem;margin-bottom:.1rem}
+  .meter{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,#fff3c4,var(--amber));margin:.9rem 0 .2rem}
+  .meter b{position:absolute;top:-8px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:11px solid var(--amber);transform:translateX(-50%)}
+  .ticks{display:flex;justify-content:space-between;font-size:.7rem;color:var(--mut)}
+  .arow{display:flex;align-items:center;gap:.5rem;padding:.4rem .2rem;border-radius:12px;font-size:.88rem}
+  .arow:hover{background:#fff} .arow .aname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .arow .dot{margin:0;flex:none}
+  .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:.4rem 0 .8rem}
+  @media(max-width:700px){.stats3{grid-template-columns:1fr 1fr}.stats3>:last-child{grid-column:1/-1}.stats3 .num{font-size:1.9rem}.cardhead{flex-wrap:wrap}}
+  .chart{width:100%;height:auto;display:block;overflow:visible}
+  .chart .glow{filter:drop-shadow(0 6px 8px rgba(244,169,27,.45))}
+  .hero{position:relative;overflow:hidden;min-height:300px;border-radius:24px;padding:1.2rem 1.3rem;display:flex;flex-direction:column;justify-content:space-between;
+    background:linear-gradient(165deg,#fff6c9 0%,#ffe27a 38%,#f4a91b 100%);box-shadow:var(--shadow)}
+  .hero svg.leaf{position:absolute;right:-30px;top:-10px;width:260px;opacity:.5}
+  .hero .t{position:relative;font-weight:600} .hero .s{position:relative;font-size:.8rem;color:#5b4a14}
+  .hero h4{position:relative;font-size:1.85rem;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.02em;color:#17130a;max-width:12ch}
+  .hero .foot{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:.6rem}
+  .hero .waiting{font-size:.82rem;color:#3a2e08;font-weight:600}
+  .av{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-size:.68rem;font-weight:700;border:2px solid var(--card);margin-left:-8px}
+  .avs{display:flex;padding-left:8px}
+  .wave{width:100%;height:64px;display:block;overflow:visible}
+  .wlabel{font-size:.7rem;background:#fff;border-radius:99px;padding:.05rem .45rem;border:1px solid var(--line)}
+  .foot2{display:flex;justify-content:space-between;font-size:.76rem;color:var(--mut);margin-top:.2rem}
+  .foot2 b{color:var(--ink)}
+  .chip2{display:inline-block;background:var(--soft);border-radius:99px;padding:.15rem .7rem;font-size:.78rem;color:#59616a}
 </style>
 </head>
 <body>
-<header>
-  <h1>Glowleaf Creator Outreach</h1>
-  <p>Lock creator collaborations within each creator's approved fee.</p>
+<div class="shell">
+<header class="top">
+  <div class="logo"><i>G</i>Glowleaf</div>
+  <nav><div class="in" id="tabs"></div></nav>
+  <div class="tools">
+    <button class="iconbtn" id="reload" title="Refresh" aria-label="Refresh">↻</button>
+    <button class="iconbtn" id="bell" data-go="esc" title="Escalations" aria-label="Escalations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
+    <button class="btn add" data-go="upload">Add New +</button>
+  </div>
 </header>
-<nav><div class="in" id="tabs"></div></nav>
 
 <main>
 <section id="s-dash"></section>
@@ -121,6 +178,7 @@
 
 <section id="s-export"></section>
 </main>
+</div>
 
 <script>
 const TABS = [['dash', 'Dashboard'], ['upload', 'Upload'], ['inv', 'Invitations'], ['esc', 'Escalations'], ['save', 'Savings'],
@@ -152,29 +210,93 @@ const mailKind = (m) => m.kind === 'report' ? 'report' : m.subject.startsWith('E
 const mailState = (m) => m.sent ? 'delivered' : m.error ? (m.error.startsWith('skipped') ? 'skipped (test address)' : 'failed') : 'recorded only';
 
 // ---- renderers ----
+// ---- dashboard (Sphere-style blocks) ----
+const AMBER = '#f4a91b';
+const initials = (n) => String(n).split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const hue = (s) => [...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+const avatar = (n) => `<span class="av" style="background:hsl(${hue(n)} 55% 60%)">${esc(initials(n))}</span>`;
+const gnum = (a, b = '') => `<span class="num">${esc(a)}<small>${esc(b)}</small></span>`;
+const inrNum = (n) => { const s = inr(n), k = s.lastIndexOf(','); return k > 0 ? gnum(s.slice(0, k + 1), s.slice(k + 1)) : gnum(s); };
+const ICON = { arrow: '↗', bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>' };
+
+// smooth S-curve through points (screen coordinates)
+const curve = (p) => p.map((q, i) => i ? `C${(p[i - 1][0] + q[0]) / 2},${p[i - 1][1]} ${(p[i - 1][0] + q[0]) / 2},${q[1]} ${q[0]},${q[1]}` : `M${q[0]},${q[1]}`).join(' ');
+
+function lineChart(d) {
+  const times = d.invites.filter((i) => i.status === 'CONFIRMED').map((i) => i.events.find((e) => e.what.startsWith('CONFIRMED'))?.at).filter(Boolean).sort();
+  const start = d.invites.flatMap((i) => i.events.map((e) => e.at)).sort()[0];
+  const n = times.length, W = 520, H = 190, L = 34, R = 18, T = 16, B = 28, top = Math.max(n, 2);
+  const x = (k, m) => L + (m ? k / m : 0) * (W - L - R), y = (v) => T + (1 - v / top) * (H - T - B);
+  const pts = [[x(0, Math.max(n, 1)), y(0)], ...times.map((_, k) => [x(k + 1, Math.max(n, 1)), y(k + 1)])];
+  if (pts.length === 1) pts.push([x(1, 1), y(0)]);
+  const path = curve(pts), base = H - B;
+  const grid = [0, Math.ceil(top / 2), top].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2ebf0" stroke-dasharray="3 4"/><text x="${L - 8}" y="${y(v) + 4}" font-size="10" fill="#8a9199" text-anchor="end">${v}</text>`).join('');
+  const last = pts.at(-1);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Confirmed deals over time">
+    <defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${AMBER}" stop-opacity=".28"/><stop offset="1" stop-color="${AMBER}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<path d="${path} L${last[0]},${base} L${pts[0][0]},${base} Z" fill="url(#ar)"/>
+    <path class="glow" d="${path}" fill="none" stroke="${AMBER}" stroke-width="3.2" stroke-linecap="round"/>
+    ${pts.slice(1).map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="#fff" stroke="${AMBER}" stroke-width="2.5"/>`).join('')}
+    ${n ? `<rect x="${last[0] - 44}" y="${last[1] - 30}" width="88" height="20" rx="10" fill="#fff" stroke="#e2ebf0"/><text x="${last[0]}" y="${last[1] - 16}" font-size="10.5" text-anchor="middle" fill="#171a1c">${n} deal${n === 1 ? '' : 's'} locked</text>` : `<text x="${W / 2}" y="${H / 2 - 4}" font-size="12" text-anchor="middle" fill="#8a9199">No confirmed deals yet</text>`}
+    <text x="${L}" y="${H - 6}" font-size="10" fill="#8a9199">${start ? tm(start) : ''}</text><text x="${W - R}" y="${H - 6}" font-size="10" fill="#8a9199" text-anchor="end">${n ? tm(times.at(-1)) : ''}</text></svg>`;
+}
+
+// Decorative wavy line (shape is for looks; the number above the dot is the real value).
+function wave(color, seed, label) {
+  const amp = 6 + (seed % 5) * 2, per = 16 + (seed % 4) * 3;
+  const pts = Array.from({ length: 26 }, (_, k) => [k * 8, 34 + amp * Math.sin(k * 8 / per + seed)]);
+  const mid = pts[13];
+  return `<svg class="wave" viewBox="0 0 200 64" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
+    <path d="${pts.map((q, k) => (k ? 'L' : 'M') + q[0] + ',' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <line x1="${mid[0]}" x2="${mid[0]}" y1="${mid[1]}" y2="62" stroke="${color}" stroke-opacity=".35" stroke-dasharray="2 3"/>
+    <circle cx="${mid[0]}" cy="${mid[1]}" r="3.4" fill="#fff" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const spark = (title, sub, big, color, seed, foot, go) => `<div class="card"><div class="cardhead"><div><h3>${title}</h3><p class="sub" style="margin:0">${sub}</p></div><button class="round" data-go="${go}" aria-label="Open ${esc(title)}">${ICON.arrow}</button></div>
+  <div style="margin:.55rem 0 -.3rem"><span class="wlabel">${esc(big)}</span></div>${wave(color, seed, title + ': ' + big)}<div class="foot2">${foot}</div></div>`;
+
 function dash(d) {
-  if (!d) return $('s-dash').innerHTML = `<h2>Dashboard</h2>${empty('No campaign yet.')}`;
-  const s = d.stats, parts = STATUS.map((k) => ({ l: LABEL[k], n: s[k.toLowerCase()] ?? 0, c: COLOR[k] }));
+  const head = `<div class="ptitle"><h2>Dashboard ${d?.demo ? '<span class="demo">sample data</span>' : ''}</h2><p>${d ? `Run ${esc(d.run_id.slice(0, 8))} · ${d.done ? 'every invitation is dealt with' : 'still working'}` : 'Overview of your creator outreach and performance.'}</p></div>`;
+  if (!d) return $('s-dash').innerHTML = head + empty('No campaign yet.');
+  const s = d.stats, tl = s.time_to_lock;
   const open = d.invites.filter((i) => i.status === 'ESCALATED' && !i.resolution);
+  const rate = s.invites ? Math.round(s.confirmed / s.invites * 1000) / 10 : 0, [r1, r2 = '0'] = rate.toFixed(1).split('.');
   const rs = replies(d), by = {}; rs.forEach((r) => by[kind(r.read)] = (by[kind(r.read)] || 0) + 1);
   const states = {}; d.outbox.forEach((m) => states[mailState(m)] = (states[mailState(m)] || 0) + 1);
-  const acts = d.invites.flatMap((i) => i.events.map((e) => ({ ...e, id: i.invite_id }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 7);
-  const resolved = s.invites - s.pending;
-  $('s-dash').innerHTML = `<h2>Dashboard ${d.demo ? '<span class="demo">sample data</span>' : ''}</h2>
-  <p class="lead">Run ${esc(d.run_id.slice(0, 8))} · ${d.done ? 'every invitation is dealt with' : 'still working'}</p>
-  <div class="grid">
-    <div class="card"><h3>Progress</h3><div class="big">${resolved}/${s.invites}</div><span class="mut">invitations dealt with</span>
-      ${bar([{ l: 'done', n: resolved, c: 'var(--g)' }, { l: 'open', n: s.pending, c: 'var(--line)' }])}</div>
-    <div class="card"><h3>Confirmed</h3><div class="big">${s.confirmed}</div><span class="mut">deals locked · ${inr(s.confirmed_spend)} total</span></div>
-    <div class="card"><h3>Time to lock</h3><div class="big">${dur(s.time_to_lock.median_ms)}</div><span class="mut">median per confirmed deal</span>
-      ${kv('Slowest deal', dur(s.time_to_lock.slowest_ms))}${kv('Whole campaign dealt with', dur(s.time_to_lock.all_done_ms))}${kv('By hand (from the brief)', '≈ 9 days')}</div>
-    <div class="card"><h3>Needs your decision</h3><div class="big">${open.length}</div><span class="mut">open escalations</span><br><br><button class="alt" data-go="esc">Open inbox</button></div>
-    <div class="card span2"><h3>Outcomes</h3>${bar(parts)}${legend(parts)}</div>
-    <div class="card"><h3>Money</h3>${kv('Approved budget (max)', inr(s.approved_budget))}${kv('Confirmed spend', inr(s.confirmed_spend))}${kv('Saved vs max', inr(s.saved_vs_max))}${kv('At/below standard', s.at_or_below_standard)}${kv('Above standard', s.above_standard)}</div>
-    <div class="card"><h3>Emails</h3>${kv('Total', d.outbox.length)}${Object.entries(states).map(([k, v]) => kv(esc(k), v)).join('')}</div>
-    <div class="card"><h3>Reply checks</h3>${Object.keys(by).length ? Object.entries(by).map(([k, v]) => kv(esc(k), v)).join('') : '<span class="mut">No replies yet.</span>'}${kv('In Hinglish/Hindi', rs.filter((r) => hinglish(r.text)).length)}</div>
-    <div class="card span2"><h3>Latest activity</h3>${acts.map((e) => `<div class="ev">${esc(e.id)} · ${esc(e.what)}<small>${tm(e.at)}${e.why ? ' · ' + esc(e.why) : ''}</small></div>`).join('')}</div>
-    <div class="card"><h3>Past runs</h3>${hist.slice(0, 4).map((r) => kv(new Date(r.created).toLocaleDateString(), r.confirmed + '/' + r.total + ' confirmed')).join('') || '<span class="mut">None yet.</span>'}</div>
+  const recent = [...d.invites].sort((a, b) => (b.events.at(-1)?.at ?? '').localeCompare(a.events.at(-1)?.at ?? '')).slice(0, 6);
+  const lost = s.declined + s.no_response, pct = (n) => (s.invites ? Math.round(n / s.invites * 100) : 0) + '%';
+  const people = d.invites.slice(0, 5);
+
+  $('s-dash').innerHTML = head + `
+  <div class="dgrid">
+    <div class="card"><div class="cardhead"><div><h3>Recent Activity</h3><p class="sub">Your latest invitations</p></div><button class="round" data-go="inv" aria-label="Open invitations">${ICON.arrow}</button></div>
+      <div class="lab">Confirmed rate</div><div class="num">${r1}.<small>${r2}</small><small style="font-size:1rem"> %</small></div>
+      <div class="meter"><b style="left:${Math.min(100, Math.max(0, rate))}%"></b></div><div class="ticks"><span>0%</span><span>50%</span><span>100%</span></div>
+      <div style="margin-top:.7rem">${recent.map((i) => `<div class="arow"><span class="dot" style="background:${COLOR[i.status]}"></span><span class="aname">${esc(i.creator)}</span><span class="mut">${inr(i.fee ?? i.offer)}</span>${pill(i.status)}</div>`).join('')}</div></div>
+
+    <div class="card"><div class="cardhead"><div><h3>Campaign Status</h3><p class="sub">Updated ${tm(new Date().toISOString())}</p></div><span class="chip2">⏱ ${esc(dur(tl.median_ms))} to lock · ≈ 9 days by hand</span></div>
+      <div class="stats3"><div><div class="lab">Confirmed deals</div>${gnum(s.confirmed, '/' + s.invites)}</div><div><div class="lab">Need your decision</div>${gnum(open.length)}</div><div><div class="lab">Confirmed spend</div>${inrNum(s.confirmed_spend)}</div></div>
+      ${lineChart(d)}</div>
+
+    <div class="card hero"><svg class="leaf" viewBox="0 0 200 200" aria-hidden="true"><path d="M20 180C20 90 80 20 180 20c0 90-60 160-160 160Z" fill="#fff"/><path d="M20 180C70 120 110 90 150 50" stroke="#f4a91b" stroke-width="3" fill="none"/></svg>
+      <div><div class="t">Run a Campaign</div><div class="s">${d.demo ? 'Sample data loaded' : 'Upload a roster to start'}</div></div>
+      <div class="foot"><div><h4>Plan, Upload &amp; Lock Creator Deals</h4>${open.length ? `<p class="waiting">${open.length} waiting for your decision</p>` : ''}</div>
+      <button class="round" data-go="${open.length ? 'esc' : 'upload'}" aria-label="${open.length ? 'Open escalations' : 'Upload a roster'}">${ICON.arrow}</button></div></div>
+  </div>
+
+  <div class="sgrid">
+    ${spark('Total Successful Outreach', 'This run', pct(s.confirmed), AMBER, 3, `<span>Confirmed <b>${s.confirmed}</b></span><span>Invites <b>${s.invites}</b></span>`, 'inv')}
+    ${spark('Still Chasing', 'Waiting for a reply', pct(s.pending), '#2fbf6a', 5, `<span>Pending <b>${s.pending}</b></span><span>Escalated <b>${s.escalated}</b></span>`, 'esc')}
+    ${spark('Lost', 'Declined or silent', pct(lost), '#ee4b43', 2, `<span>Declined <b>${s.declined}</b></span><span>No reply <b>${s.no_response}</b></span>`, 'inv')}
+    ${spark('Saved vs Max', 'On confirmed deals', inr(s.saved_vs_max), '#2fbf6a', 7, `<span>At/below std <b>${s.at_or_below_standard}</b></span><span>Above <b>${s.above_standard}</b></span>`, 'save')}
+    <div class="card"><div class="cardhead"><div><h3>Total Creators</h3><p class="sub" style="margin:0">In this run</p></div><button class="round" data-go="score" aria-label="Open scorecards">${ICON.arrow}</button></div>
+      <div class="lab" style="margin-top:.6rem">Invited</div><div class="row" style="justify-content:space-between;flex-wrap:nowrap">${gnum(String(s.invites), '+')}<div class="avs">${people.map((i) => avatar(i.creator)).join('')}</div></div></div>
+  </div>
+
+  <div class="igrid">
+    <div class="card"><h3>Money</h3><p class="sub">Approved budget vs spend</p>${kv('Approved (max)', inr(s.approved_budget))}${kv('Confirmed spend', inr(s.confirmed_spend))}${kv('Saved vs max', inr(s.saved_vs_max))}</div>
+    <div class="card"><h3>Emails</h3><p class="sub">Delivery state</p>${kv('Total', d.outbox.length)}${Object.entries(states).map(([k, v]) => kv(esc(k), v)).join('')}</div>
+    <div class="card"><h3>Reply checks</h3><p class="sub">How replies were read</p>${Object.keys(by).length ? Object.entries(by).map(([k, v]) => kv(esc(k), v)).join('') : '<span class="mut">No replies yet.</span>'}${kv('Hinglish / Hindi', rs.filter((r) => hinglish(r.text)).length)}</div>
+    <div class="card"><h3>Past runs</h3><p class="sub">Newest first</p>${hist.slice(0, 4).map((r) => kv(new Date(r.created).toLocaleDateString(), r.confirmed + '/' + r.total + ' confirmed')).join('') || '<span class="mut">None yet.</span>'}</div>
   </div>`;
 }
 
@@ -256,6 +378,7 @@ function render(d) {
   $('rmsg').textContent = d?.demo ? 'Sample data is already played out. Upload a file to try your own replies.' : '';
   const n = d ? d.invites.filter((i) => i.status === 'ESCALATED' && !i.resolution).length : 0;
   document.querySelector('[data-t="esc"]').textContent = 'Escalations' + (n ? ` (${n})` : '');
+  $('bell').classList.toggle('dot', n > 0);
 }
 
 // ---- plumbing ----
@@ -292,6 +415,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'mf' && last) mails(last); });
 $('demo').onclick = loadDemo;
+$('reload').onclick = () => { loadHist(); refresh(); };
 const pick = () => { const f = $('file').files[0]; if (!f) { $('msg').innerHTML = '<p class="err">Choose an .xlsx file first.</p>'; return null; } const fd = new FormData(); fd.append('file', f); return fd; };
 $('file').onchange = () => { $('prev').innerHTML = ''; };
 $('up').onclick = async () => {
