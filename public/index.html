@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>window.__demo = fetch('/api/demo').then((r) => (r.ok ? r.json() : null)).catch(() => null); // sample data starts loading immediately</script>
 <title>Glowleaf Creator Outreach</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap">
 <style>
@@ -98,6 +99,8 @@
   .foot2{display:flex;justify-content:space-between;font-size:.76rem;color:var(--mut);margin-top:.2rem}
   .foot2 b{color:var(--ink)}
   .mailframe{width:100%;height:600px;border:1px solid var(--line);border-radius:18px;background:#fff;margin:.7rem 0 .3rem;display:block}
+  .skel{height:300px;border-radius:24px;background:linear-gradient(100deg,#eaf1f5 30%,#f9fcfe 50%,#eaf1f5 70%);background-size:220% 100%;animation:sh 1.3s linear infinite}
+  @keyframes sh{to{background-position:-220% 0}}
   .chip2{display:inline-block;background:var(--soft);border-radius:99px;padding:.15rem .7rem;font-size:.78rem;color:#59616a}
 </style>
 </head>
@@ -190,7 +193,7 @@ const STATUS = ['CONFIRMED', 'ESCALATED', 'PENDING', 'DECLINED', 'NO_RESPONSE'];
 const LABEL = { CONFIRMED: 'Confirmed', ESCALATED: 'Escalated', PENDING: 'Still chasing', DECLINED: 'Declined', NO_RESPONSE: 'No response' };
 const COLOR = { CONFIRMED: 'var(--c-conf)', ESCALATED: 'var(--c-esc)', PENDING: 'var(--c-pen)', DECLINED: 'var(--c-dec)', NO_RESPONSE: 'var(--c-nr)' };
 
-let runId = null, last = null, hist = [];
+let runId = null, last = null, hist = [], booting = true;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
@@ -257,7 +260,9 @@ const spark = (title, sub, big, color, seed, foot, go) => `<div class="card"><di
 
 function dash(d) {
   const head = `<div class="ptitle"><h2>Dashboard ${d?.demo ? '<span class="demo">sample data</span>' : ''} ${d ? (d.demo ? '<button class="alt" data-live style="font-size:.8rem;margin-left:.5rem;vertical-align:middle">View my latest run</button>' : '<button class="alt" data-demo style="font-size:.8rem;margin-left:.5rem;vertical-align:middle">View sample data</button>') : ''}</h2><p>${d ? `Run ${esc(d.run_id.slice(0, 8))} · ${d.done ? 'every invitation is dealt with' : 'still working'}` : 'Overview of your creator outreach and performance.'}</p></div>`;
-  if (!d) return $('s-dash').innerHTML = head + empty('No campaign yet.');
+  if (!d) return $('s-dash').innerHTML = booting
+    ? `<div class="ptitle"><h2>Dashboard</h2><p>Loading the sample campaign…</p></div><div class="dgrid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`
+    : head + empty('No campaign yet.');
   const s = d.stats, tl = s.time_to_lock;
   const open = d.invites.filter((i) => i.status === 'ESCALATED' && !i.resolution);
   const rate = s.invites ? Math.round(s.confirmed / s.invites * 1000) / 10 : 0, [r1, r2 = '0'] = rate.toFixed(1).split('.');
@@ -506,10 +511,13 @@ $('hbtn').onclick = async () => {
 
 (async () => {
   show(TABS.some(([k]) => '#' + k === location.hash) ? location.hash.slice(1) : 'dash');
-  render(null);
-  await loadHist();
-  const d = await fetch('/api/demo').then((r) => (r.ok ? r.json() : null)).catch(() => null); // the site always opens on the sample data
-  if (d?.run_id) render(d);
+  render(null); // shows the loading skeleton
+  const histDone = loadHist();
+  let d = await window.__demo;
+  if (!d?.run_id) d = await fetch('/api/demo').then((r) => (r.ok ? r.json() : null)).catch(() => null); // one retry
+  booting = false;
+  render(d?.run_id ? d : null); // the site always opens on the sample data; the empty state only shows if it truly can't load
+  histDone.then(() => { if (last) dash(last); });
   setInterval(refresh, 10000);
 })();
 </script>
