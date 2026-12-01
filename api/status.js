@@ -11,6 +11,6 @@ export default route('GET', async (req, res) => {
     await maybeCheckInbox();
     run = await findRun(run.id, null); // a reply may have just been processed
   }
-  if (!run.rejected) await tick(run);
+  if (!run.rejected) run = await tick(run); // returns the fresh copy
   send(res, 200, publicView(run, q.get('html') === '1'));
 });

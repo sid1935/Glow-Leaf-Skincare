@@ -8,5 +8,5 @@ export default route('POST', async (req, res) => {
   const run = await findRun(b.run_id, b.invite_id);
   if (!run) return send(res, 404, { error: 'unknown_invite' });
   const { code, ...out } = await resolve(run, String(b.invite_id), b.decision, b.note);
-  send(res, code, code === 200 ? { ...out, run: publicView(run) } : out);
+  send(res, code, code === 200 ? { ...out, run: publicView(await findRun(run.id, null)) } : out);
 });

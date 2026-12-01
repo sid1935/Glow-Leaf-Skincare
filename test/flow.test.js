@@ -374,3 +374,33 @@ test('opening the site loads a cached sample run: no new run per visit, never a 
   assert.equal(demoView.run_id, a.id);
   assert.equal(demoView.stats.invites, 12);
 });
+
+test('parallel requests never lose an update: 12 simultaneous replies, replies racing status polls', async () => {
+  const cs = Array.from({ length: 12 }, (_, n) => [`P${n}`, `Creator ${n}`, `p${n}@x.test`, 'Skincare', 10000, 14000]);
+  const run = (await up(xlsx([creators[0], ...cs], cs.map((c, n) => inv(`INV-P${n}`, c[0]))))).json.run_id;
+  const rs = await Promise.all(cs.map((_, n) => call(replyApi, 'POST', { json: { run_id: run, invite_id: `INV-P${n}`, body: 'Yes, deal' } })));
+  assert.ok(rs.every((r) => r.code === 200));
+  const st = (await call(status, 'GET', { url: `/api/status?run_id=${run}` })).json;
+  assert.equal(st.invites.filter((i) => i.status === 'CONFIRMED').length, 12);
+  assert.equal(st.outbox.filter((m) => m.subject === 'Creator outreach summary').length, 1);
+
+  const run2 = (await up(xlsx(creators, [inv('INV-Q1', 'C001'), inv('INV-Q2', 'C002')]))).json.run_id;
+  await Promise.all([...Array.from({ length: 10 }, () => call(status, 'GET', { url: `/api/status?run_id=${run2}` })),
+    call(replyApi, 'POST', { json: { run_id: run2, invite_id: 'INV-Q1', body: 'Yes, deal' } }),
+    ...Array.from({ length: 5 }, () => call(tickApi, 'POST', { json: { run_id: run2 } }))]);
+  const st2 = (await call(status, 'GET', { url: `/api/status?run_id=${run2}` })).json;
+  assert.equal(st2.invites.find((i) => i.invite_id === 'INV-Q1').status, 'CONFIRMED');
+});
+
+test('NUL bytes in a reply or a spreadsheet cell do not crash; blank-but-present rows are ignored', async () => {
+  const run = (await up(xlsx(creators, [inv('INV-N1', 'C001')]))).json.run_id;
+  const r = await call(replyApi, 'POST', { json: { run_id: run, invite_id: 'INV-N1', body: 'Yes\u0000 deal\u0000' } });
+  assert.equal(r.code, 200);
+  assert.equal(r.json.status, 'CONFIRMED');
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([creators[0], creators[1], ['', '', '', '', '', ''], ['   ', '', '', '', '', '']]), 'Creators');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([invHead, inv('INV-N2', 'C001'), ['', '', '', '', '', '']]), 'Invitations');
+  const ok = await up(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
+  assert.equal(ok.code, 200, JSON.stringify(ok.json.errors));
+  assert.equal(ok.json.invites.length, 1);
+});
