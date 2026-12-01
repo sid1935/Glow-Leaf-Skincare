@@ -15,7 +15,7 @@ Emails are recorded in the outbox (not delivered). Subjects: `[INV-001] ...`, `E
 
 ## Env vars
 - `ANTHROPIC_API_KEY` (reply classifier; regex fallback if unset). Optional `ANTHROPIC_MODEL`.
-- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (or Vercel's `KV_REST_API_URL` / `KV_REST_API_TOKEN`). In-memory if unset (local only).
+- `DATABASE_URL` (Neon Postgres; Vercel's Neon integration sets it). In-memory if unset (local only).
 - Optional `REMIND_AFTER_MIN` / `GIVEUP_AFTER_MIN` (default 30 / 30).
 
 ## Dev
