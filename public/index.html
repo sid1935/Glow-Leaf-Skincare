@@ -62,7 +62,9 @@
   <h2>Upload a roster</h2>
   <p class="lead">An .xlsx file with a <b>Creators</b> sheet (creator_id, name, email, niche, standard_fee, max_fee) and an <b>Invitations</b> sheet (invite_id, creator_id, campaign, deliverables, post_deadline, manager_email). Nothing is sent to creators if the file has a problem.</p>
   <div class="card">
-    <div class="row"><input type="file" id="file" accept=".xlsx"><button id="up">Upload &amp; start outreach</button></div>
+    <div class="row"><input type="file" id="file" accept=".xlsx"><button id="up">Preview</button></div>
+    <p class="mut">Preview checks the file and shows exactly who will get which offer. Nothing is sent until you confirm.</p>
+    <div id="prev"></div>
     <p class="mut">No file handy? Load a scripted sample campaign that shows every outcome. Nothing real is sent.</p>
     <button class="alt" id="demo">Load sample data</button>
     <div id="msg"></div>
@@ -74,8 +76,12 @@
 <section id="s-save"></section>
 
 <section id="s-reply">
-  <h2>Simulate a creator reply</h2>
-  <p class="lead">Creators reply by email; this box stands in for that. Try English, Hinglish, a fee ask, a special request or an angry message.</p>
+  <h2>Replies</h2>
+  <div class="card"><h3>Reading creators' emails</h3>
+    <p id="inboxinfo" class="mut" style="margin-top:0">Checking…</p>
+    <button class="alt" id="inboxbtn">Check inbox now</button> <span id="inboxres" class="mut"></span>
+  </div>
+  <p class="lead" style="margin-top:1rem">Or type a reply yourself, to try the rules. Try English, Hinglish, a fee ask, a special request or an angry message.</p>
   <div class="card">
     <div class="row"><select id="inv"></select><button class="alt" id="tick">Skip time (reminder, then no response)</button></div>
     <div class="chips" id="chips"></div>
@@ -85,6 +91,13 @@
 </section>
 
 <section id="s-checks"></section>
+
+<section id="s-score">
+  <h2>Creator scorecards</h2>
+  <p class="lead">How each creator has behaved across your past campaigns. Score = 60 × accept rate + 25 × (1 − no-response rate) + 15 × reply speed (30 minutes or less is full marks, 24 hours or more is none). Creators who haven't replied yet get middle marks for speed.</p>
+  <div class="row"><button class="alt" id="scsample">Preview with sample data</button><span id="scnote" class="mut"></span></div>
+  <div id="sclist"></div>
+</section>
 <section id="s-mail"></section>
 
 <section id="s-report">
@@ -111,7 +124,7 @@
 
 <script>
 const TABS = [['dash', 'Dashboard'], ['upload', 'Upload'], ['inv', 'Invitations'], ['esc', 'Escalations'], ['save', 'Savings'],
-  ['reply', 'Replies'], ['checks', 'Reply checks'], ['mail', 'Emails'], ['report', 'Send report'], ['hist', 'History'], ['export', 'Export']];
+  ['reply', 'Replies'], ['checks', 'Reply checks'], ['score', 'Scorecards'], ['mail', 'Emails'], ['report', 'Send report'], ['hist', 'History'], ['export', 'Export']];
 const CHIPS = ['Sounds good, I\'m in', 'Could you do 12k?', 'I want 20000', 'haan theek hai, ho jayega', 'I need exclusivity for 6 months',
   'Can I reuse the content in my own ads?', 'hmm let me think', 'Please stop emailing me', 'This is a scam, I will call my lawyer'];
 const STATUS = ['CONFIRMED', 'ESCALATED', 'PENDING', 'DECLINED', 'NO_RESPONSE'];
@@ -124,6 +137,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
 const pill = (s) => `<span class="pill ${esc(s)}">${esc(LABEL[s] || s)}</span>`;
 const tm = (s) => new Date(s).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const dur = (ms) => ms == null ? '–' : ms < 60000 ? 'under a minute' : ms < 3.6e6 ? Math.round(ms / 6e4) + ' min' : ms < 864e5 ? (ms / 3.6e6).toFixed(1) + ' hours' : (ms / 864e5).toFixed(1) + ' days';
 const kv = (k, v) => `<div class="kv"><span class="mut">${k}</span><b>${v}</b></div>`;
 const empty = (msg) => `<div class="card empty">${msg}<br><br><button data-go="upload">Upload a roster</button> <button class="alt" id="demo2" data-demo>Load sample data</button></div>`;
 const bar = (parts) => { const tot = parts.reduce((a, p) => a + p.n, 0) || 1; return `<div class="bar" role="img">${parts.map((p) => p.n ? `<i style="width:${p.n / tot * 100}%;background:${p.c}" title="${esc(p.l)}: ${p.n}"></i>` : '').join('')}</div>`; };
@@ -152,6 +166,8 @@ function dash(d) {
     <div class="card"><h3>Progress</h3><div class="big">${resolved}/${s.invites}</div><span class="mut">invitations dealt with</span>
       ${bar([{ l: 'done', n: resolved, c: 'var(--g)' }, { l: 'open', n: s.pending, c: 'var(--line)' }])}</div>
     <div class="card"><h3>Confirmed</h3><div class="big">${s.confirmed}</div><span class="mut">deals locked · ${inr(s.confirmed_spend)} total</span></div>
+    <div class="card"><h3>Time to lock</h3><div class="big">${dur(s.time_to_lock.median_ms)}</div><span class="mut">median per confirmed deal</span>
+      ${kv('Slowest deal', dur(s.time_to_lock.slowest_ms))}${kv('Whole campaign dealt with', dur(s.time_to_lock.all_done_ms))}${kv('By hand (from the brief)', '≈ 9 days')}</div>
     <div class="card"><h3>Needs your decision</h3><div class="big">${open.length}</div><span class="mut">open escalations</span><br><br><button class="alt" data-go="esc">Open inbox</button></div>
     <div class="card span2"><h3>Outcomes</h3>${bar(parts)}${legend(parts)}</div>
     <div class="card"><h3>Money</h3>${kv('Approved budget (max)', inr(s.approved_budget))}${kv('Confirmed spend', inr(s.confirmed_spend))}${kv('Saved vs max', inr(s.saved_vs_max))}${kv('At/below standard', s.at_or_below_standard)}${kv('Above standard', s.above_standard)}</div>
@@ -253,7 +269,8 @@ async function call(path, opts) {
 const post = (p, o) => call(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o || {}) });
 const loadHist = async () => { const h = await call('/api/history'); hist = h.runs ?? []; histRuns(); };
 const show = (t) => { document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's-' + t));
-  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); history.replaceState(null, '', '#' + t); scrollTo(0, 0); };
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); history.replaceState(null, '', '#' + t); scrollTo(0, 0);
+  if (t === 'score') loadScore(); if (t === 'reply') loadInbox(); };
 const refresh = async () => {
   if (!runId || last?.demo) return;
   const d = await call('/api/status?run_id=' + runId);
@@ -275,12 +292,26 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'mf' && last) mails(last); });
 $('demo').onclick = loadDemo;
+const pick = () => { const f = $('file').files[0]; if (!f) { $('msg').innerHTML = '<p class="err">Choose an .xlsx file first.</p>'; return null; } const fd = new FormData(); fd.append('file', f); return fd; };
+$('file').onchange = () => { $('prev').innerHTML = ''; };
 $('up').onclick = async () => {
-  const f = $('file').files[0];
-  if (!f) { $('msg').innerHTML = '<p class="err">Choose an .xlsx file first.</p>'; return; }
-  const fd = new FormData(); fd.append('file', f);
+  const fd = pick(); if (!fd) return;
+  const d = await call('/api/upload?preview=1', { method: 'POST', body: fd });
+  if (!d.invites) return;
+  $('prev').innerHTML = (d.valid
+    ? `<h3>Ready to send: ${d.will_send} offer${d.will_send === 1 ? '' : 's'}</h3>` +
+      (d.warnings.length ? `<div class="esc"><b>Check these first</b>${d.warnings.map((w) => `<div>• ${esc(w)}</div>`).join('')}</div>` : '<p class="mut">No warnings.</p>') +
+      `<div class="tbl"><table><thead><tr><th>Invite</th><th>Creator</th><th>Email</th><th>Offer / max</th><th>Deadline</th><th>Manager</th><th>Real email?</th></tr></thead><tbody>` +
+      d.invites.map((i) => `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.creator)}</td><td>${esc(i.email)}</td><td>${inr(i.offer)} / ${inr(i.max_fee)}</td><td>${esc(i.deadline)}</td><td>${esc(i.manager)}</td><td>${i.will_email ? 'yes' : 'recorded only'}</td></tr>`).join('') +
+      `</tbody></table></div><p><button id="confirm">Confirm &amp; send</button></p>`
+    : '<p class="err"><b>Nothing will be sent.</b> Fix these and preview again:</p>');
+};
+$('prev').onclick = async (e) => {
+  if (!e.target.closest('#confirm')) return;
+  const fd = pick(); if (!fd) return;
+  e.target.disabled = true;
   const d = await call('/api/upload', { method: 'POST', body: fd });
-  if (d.run_id && !d.rejected) { render(d); loadHist(); show('dash'); }
+  if (d.run_id && !d.rejected) { $('prev').innerHTML = ''; render(d); loadHist(); show('dash'); } else e.target.disabled = false;
 };
 $('send').onclick = async () => {
   const d = await post('/api/reply', { run_id: runId, invite_id: $('inv').value, body: $('body').value });
@@ -296,6 +327,34 @@ $('rsend').onclick = async () => {
   $('rres').className = r.ok ? 'mut' : 'err';
   $('rres').textContent = r.ok ? `To ${d.to}: ${d.state}` : (d.error || 'Could not send the report.');
   if (d.run) render(d.run);
+};
+let scSample = false;
+async function loadScore() {
+  const d = await call('/api/scorecards' + (scSample ? '?sample=1' : ''));
+  $('scnote').textContent = scSample ? 'Showing the sample campaign.' : '';
+  $('scsample').textContent = scSample ? 'Back to my campaigns' : 'Preview with sample data';
+  const cs = d.creators ?? [];
+  const top = cs.filter((c) => c.score >= 60).slice(0, 3);
+  $('sclist').innerHTML = !cs.length ? '<div class="card empty">No past campaigns yet. Run one, or preview with sample data.</div>' :
+    (top.length ? `<div class="card" style="margin:.8rem 0"><h3>Invite these first</h3>${top.map((c) => kv(esc(c.name), c.score + ' / 100')).join('')}</div>` : '') +
+    `<div class="card tbl"><table><thead><tr><th>Creator</th><th>Score</th><th>Invites</th><th>Confirmed</th><th>Accept rate</th><th>Avg fee vs standard</th><th>Avg reply time</th><th>No reply</th><th>Escalated</th></tr></thead><tbody>` +
+    cs.map((c) => `<tr><td>${esc(c.name)}<br><span class="mut">${esc(c.creator_id)}</span></td><td><b>${c.score}</b>${bar([{ l: 'score', n: c.score, c: 'var(--g)' }, { l: '', n: 100 - c.score, c: 'transparent' }])}</td><td>${c.invites}</td><td>${c.confirmed}</td><td>${c.accept_rate}%</td>
+      <td>${c.avg_fee_vs_standard_pct == null ? '–' : (c.avg_fee_vs_standard_pct > 0 ? '+' : '') + c.avg_fee_vs_standard_pct + '%'}</td><td>${c.avg_reply_minutes == null ? '–' : dur(c.avg_reply_minutes * 6e4)}</td><td>${c.no_response}</td><td>${c.escalated}</td></tr>`).join('') + `</tbody></table></div>`;
+}
+$('scsample').onclick = () => { scSample = !scSample; loadScore(); };
+async function loadInbox() {
+  const d = await fetch('/api/inbox').then((r) => r.json()).catch(() => ({}));
+  $('inboxinfo').textContent = d.configured
+    ? 'Inbox reading is ON. When a creator replies to an offer email, the app picks the reply up by itself (about once a minute while this page is open) and handles it exactly like a typed reply.' + (d.last ? ` Last check: ${new Date(d.last.at).toLocaleTimeString()}${d.last.error ? ' (problem: ' + d.last.error + ')' : ''}.` : '')
+    : 'Inbox reading is OFF because the Gmail login is not set up on the server. You can still type replies below.';
+  $('inboxbtn').disabled = !d.configured;
+}
+$('inboxbtn').onclick = async () => {
+  $('inboxres').textContent = 'Checking…';
+  const d = await fetch('/api/inbox', { method: 'POST' }).then((r) => r.json()).catch(() => ({ error: 'request failed' }));
+  $('inboxres').textContent = d.error ? 'Problem: ' + d.error : d.busy ? 'Another check is running, try again in a moment.'
+    : `${d.checked} new email(s) read, ${d.processed.length} creator repl${d.processed.length === 1 ? 'y' : 'ies'} handled${d.skipped.length ? ', ' + d.skipped.length + ' ignored' : ''}.`;
+  loadInbox(); refresh();
 };
 $('hbtn').onclick = async () => {
   const id = $('cid').value.trim(); if (!id) return;

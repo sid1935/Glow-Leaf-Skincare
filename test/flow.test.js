@@ -224,3 +224,75 @@ test('report email: goes to the typed address with the typed message; validated 
     delete globalThis.__mailTransport; delete process.env.GMAIL_USER;
   }
 });
+
+import scorecardsApi from '../api/scorecards.js';
+import { checkInbox, stripQuoted } from '../lib/inbox.js';
+import { get as storeGet } from '../lib/store.js';
+
+test('preview is a dry run: describes the send, warns, stores and sends nothing', async () => {
+  const sent = [];
+  globalThis.__mailTransport = { sendMail: async (o) => { sent.push(o); } };
+  const before = await storeGet('latest');
+  const c = [creators[0], ['C100', 'Real', 'real.person@gmail.com', 'x', 1000, 1000], ['C101', 'Fake', 'fake@example.com', 'x', 1000, 2000]];
+  const rows = [inv('INV-090', 'C100'), inv('INV-091', 'C101'), ['INV-092', 'C100', 'Glow', '1 Reel', '2020-01-01', 'm@example.com']];
+  const call_ = (buf) => call(upload, 'POST', { file: buf, url: '/api/upload?preview=1' });
+  try {
+    const p = (await call_(xlsx(c, rows))).json;
+    assert.equal(p.valid, true);
+    assert.equal(p.will_send, 3);
+    assert.equal(p.invites[0].offer, 1000);
+    const w = p.warnings.join('\n');
+    assert.match(w, /INV-091: fake@example\.com is a test address/);
+    assert.match(w, /max fee equals the standard fee/);
+    assert.match(w, /has already passed/);
+    assert.match(w, /C100 is invited more than once/);
+    assert.equal(sent.length, 0);
+    assert.equal(await storeGet('latest'), before);
+    const bad = (await call_(xlsx(c, [inv('INV-093', 'C999')]))).json;
+    assert.equal(bad.valid, false);
+    assert.match(bad.errors.join(' '), /not on the Creators list/);
+  } finally { delete globalThis.__mailTransport; }
+});
+
+test('time-to-lock stats and creator scorecards', async () => {
+  const d = (await call(demoApi, 'POST')).json;
+  const t = d.stats.time_to_lock;
+  assert.equal(t.baseline_ms, 9 * 864e5);
+  assert.ok(Number.isFinite(t.median_ms) && t.median_ms < 60000);
+  assert.ok(Number.isFinite(t.all_done_ms));
+  const { creators: cs, sample } = (await call(scorecardsApi, 'GET', { url: '/api/scorecards?sample=1' })).json;
+  assert.ok(sample);
+  assert.equal(cs.length, 8);
+  assert.equal(cs[0].score, 100);
+  assert.equal(cs.at(-1).creator_id, 'D07'); // never replied
+  const riya = cs.find((x) => x.creator_id === 'D01');
+  assert.equal(riya.accept_rate, 100);
+  assert.equal(riya.avg_fee_vs_standard_pct, 0);
+  assert.equal(cs.find((x) => x.creator_id === 'D02').avg_fee_vs_standard_pct, 20);
+});
+
+test('inbox reader: creator replies are processed once, own mail and strangers ignored', async () => {
+  const run = (await up(xlsx(creators, [inv('INV-080', 'C001'), inv('INV-081', 'C002')]))).json.run_id;
+  const quoted = 'Yes, deal.\n\nOn Tue, 1 Dec 2026 at 10:00, Glowleaf <me@gmail.com> wrote:\n> We\'d love to work with you\n> Our fee is 10000';
+  const msgs = [
+    { id: '<a1>', from: 'riya@example.com', subject: 'Re: [INV-080] Collaboration offer: Glow Serum', text: quoted },
+    { id: '<a2>', from: 'riya@example.com', subject: '[INV-080] Collaboration offer: Glow Serum', text: 'our own offer', own: true },
+    { id: '<a3>', from: 'stranger@gmail.com', subject: 'Re: [INV-081] Collaboration offer', text: 'Yes deal' },
+    { id: '<a4>', from: 'arjun@example.com', subject: 'Out of office Re: [INV-081]', text: 'away', auto: true },
+    { id: '<a5>', from: 'arjun@example.com', subject: 'Re: [INV-999] hello', text: 'Yes' },
+  ];
+  globalThis.__inboxMessages = async () => msgs;
+  try {
+    const first = await checkInbox();
+    assert.equal(first.error, undefined);
+    assert.deepEqual(first.processed.map((p) => [p.invite_id, p.status]), [['INV-080', 'CONFIRMED']]);
+    assert.equal(first.skipped.length, 4);
+    await storeGet('inbox:lock'); // lock is released after a run
+    const second = await checkInbox();
+    assert.equal(second.checked, 0); // same messages are never processed twice
+    assert.equal(stripQuoted(quoted), 'Yes, deal.');
+    const st = (await call(status, 'GET', { url: `/api/status?run_id=${run}` })).json;
+    assert.equal(st.invites.find((i) => i.invite_id === 'INV-080').status, 'CONFIRMED');
+    assert.equal(st.invites.find((i) => i.invite_id === 'INV-081').status, 'PENDING');
+  } finally { delete globalThis.__inboxMessages; }
+});
