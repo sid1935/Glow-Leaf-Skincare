@@ -74,8 +74,8 @@ test('full negotiation flow + summary', async () => {
   assert.deepEqual(subjects(st.outbox).filter((x) => x.startsWith('ESCALATION')), ['ESCALATION [INV-004]']);
   // opted-out creator got only the original offer
   assert.equal(st.outbox.filter((m) => m.to === 'dev@example.com').length, 1);
-  // fee never above max
-  assert.ok(st.outbox.every((m) => !/\b9000\b/.test(m.body) || m.to !== 'arjun@example.com' || /most we can offer|\b6000\b/.test(m.body)));
+  // fee never above max: nothing sent to Arjun (max 6000) ever names 9,000
+  assert.ok(st.outbox.filter((m) => m.to === 'arjun@example.com').every((m) => !/9,000|9000/.test(m.body.replace(/I want 9000, my audience is huge|No, 9000 or nothing/g, ''))));
 });
 
 test('reminder then no response, and replies after close are ignored', async () => {
@@ -83,7 +83,7 @@ test('reminder then no response, and replies after close are ignored', async () 
   await call(tickApi, 'POST', { json: { run_id: r, force: true } });
   let st = (await call(status, 'GET', { url: `/api/status?run_id=${r}` })).json;
   assert.equal(st.invites[0].status, 'PENDING');
-  assert.ok(subjects(st.outbox).includes('[INV-010] Reminder: Glow Serum'));
+  assert.ok(subjects(st.outbox).some((x) => x.startsWith('[INV-010] Reminder: Glow Serum')));
   await call(tickApi, 'POST', { json: { run_id: r, force: true } });
   st = (await call(status, 'GET', { url: `/api/status?run_id=${r}` })).json;
   assert.equal(st.invites[0].status, 'NO_RESPONSE');
@@ -311,4 +311,32 @@ test('saving an older run never steals "latest" or the invite lookup from a newe
   assert.equal(r.status, 'CONFIRMED');
   const runs = (await call(historyApi, 'GET', { url: '/api/history' })).json.runs;
   assert.equal(runs[0].id, b); // history stays newest-first
+});
+
+import * as Mails from '../lib/emails.js';
+
+test('email templates have subject, header, body, footer in HTML and plain text', () => {
+  const i = { invite_id: 'INV-001', campaign: 'Glow Serum Launch', deliverables: '1 Reel and 2 Stories', deadline: '2026-12-15', offer: 10000, max: 14000,
+    creator: { name: 'Riya Kapoor', email: 'riya@x.com', niche: 'Skincare' }, manager: 'm@x.com' };
+  const e = Mails.offer(i);
+  assert.equal(e.subject, '[INV-001] Collaboration offer: Glow Serum Launch - ₹10,000');
+  for (const part of [e.html, e.text]) {
+    assert.match(part, /Glowleaf/);                       // header
+    assert.match(part, /Hi Riya,/);                       // body
+    assert.match(part, /1 Reel and 2 Stories/);
+    assert.match(part, /₹10,000/);
+    assert.match(part, /2026-12-15/);
+    assert.match(part, /please don.{1,6}t email me/i);    // footer opt-out
+    assert.match(part, /Mumbai/);
+  }
+  assert.match(e.html, /<h1[^>]*>Let's create something together, Riya<\/h1>/);
+  assert.ok(e.text.length > 900); // not the old two-line version
+  // creator-supplied text is escaped in HTML
+  const evil = Mails.hold({ ...i, creator: { ...i.creator, name: 'Ria <script>x</script>' } }, '<img src=x onerror=alert(1)>');
+  assert.ok(!/<script>|<img src/.test(evil.html));
+  // every creator-facing subject starts with the invite id
+  for (const x of [Mails.counter(i), Mails.clarify(i), Mails.confirmed(i, 12000), Mails.declineAck(i), Mails.feeNo(i), Mails.unclearClose(i), Mails.hold(i, 'x'), Mails.reminder(i), Mails.resolution(i, 'approve', 'ok')]) {
+    assert.match(x.subject, /^\[INV-001\] /);
+  }
+  assert.equal(Mails.escalation(i, 'why', 'msg').subject, 'ESCALATION [INV-001]');
 });

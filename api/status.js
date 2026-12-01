@@ -12,5 +12,5 @@ export default route('GET', async (req, res) => {
     run = await findRun(run.id, null); // a reply may have just been processed
   }
   if (!run.rejected) await tick(run);
-  send(res, 200, publicView(run));
+  send(res, 200, publicView(run, q.get('html') === '1'));
 });

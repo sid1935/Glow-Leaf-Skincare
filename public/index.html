@@ -97,6 +97,7 @@
   .wlabel{font-size:.7rem;background:#fff;border-radius:99px;padding:.05rem .45rem;border:1px solid var(--line)}
   .foot2{display:flex;justify-content:space-between;font-size:.76rem;color:var(--mut);margin-top:.2rem}
   .foot2 b{color:var(--ink)}
+  .mailframe{width:100%;height:600px;border:1px solid var(--line);border-radius:18px;background:#fff;margin:.7rem 0 .3rem;display:block}
   .chip2{display:inline-block;background:var(--soft);border-radius:99px;padding:.15rem .7rem;font-size:.78rem;color:#59616a}
 </style>
 </head>
@@ -344,13 +345,23 @@ function checks(d) {
     : '<span class="mut">No creator replies yet. Use the Replies tab.</span>'}</div>`;
 }
 
+let mailHtml = null, mailRun = null;
 function mails(d) {
   if (!d) return $('s-mail').innerHTML = `<h2>Emails</h2>${empty('No campaign yet.')}`;
+  if (d.run_id !== mailRun) { mailRun = d.run_id; mailHtml = null; }
   const f = $('mf')?.value || '';
-  const list = d.outbox.filter((m) => !f || m.subject.includes('[' + f + ']') || (f === 'ESC' && m.subject.startsWith('ESCALATION')));
-  $('s-mail').innerHTML = `<h2>Emails</h2><p class="lead">Every email the system sent, with its delivery state. Real delivery needs a mail key; test addresses are never sent to.</p>
+  const list = d.outbox.map((m, ix) => ({ m, ix })).filter(({ m }) => !f || m.subject.includes('[' + f + ']') || (f === 'ESC' && m.subject.startsWith('ESCALATION')));
+  $('s-mail').innerHTML = `<h2>Emails</h2><p class="lead">Every email the system sent, as the recipient sees it, with its delivery state. Real delivery needs the Gmail login; test addresses are never sent to.</p>
   <div class="row"><select id="mf"><option value="">All emails</option><option value="ESC"${f === 'ESC' ? ' selected' : ''}>Escalations only</option>${d.invites.map((i) => `<option${f === i.invite_id ? ' selected' : ''}>${esc(i.invite_id)}</option>`).join('')}</select></div>
-  ${list.map((m) => `<div class="card" style="margin-top:.6rem"><div class="row"><b>${esc(m.subject)}</b><span class="tag">${mailKind(m)}</span><span class="tag">${esc(mailState(m))}</span></div><span class="mut">to ${esc(m.to)} · ${tm(m.at)}</span><div class="mail">${esc(m.body)}</div></div>`).join('')}`;
+  ${list.map(({ m, ix }) => `<div class="card" style="margin-top:.8rem"><div class="row"><b>${esc(m.subject)}</b><span class="tag">${mailKind(m)}</span><span class="tag">${esc(mailState(m))}</span></div><span class="mut">to ${esc(m.to)} · ${tm(m.at)}</span>
+    ${mailHtml?.[ix] ? `<iframe class="mailframe" data-ix="${ix}" sandbox title="Email preview"></iframe>` : ''}
+    <details${mailHtml?.[ix] ? '' : ' open'}><summary>Plain-text version</summary><div class="mail">${esc(m.body)}</div></details></div>`).join('')}`;
+  document.querySelectorAll('.mailframe').forEach((fr) => { fr.srcdoc = mailHtml[fr.dataset.ix]; }); // sandboxed: no scripts run
+}
+async function loadMailHtml() {
+  if (!runId) return;
+  const d = await fetch('/api/status?run_id=' + encodeURIComponent(runId) + '&html=1').then((r) => r.json()).catch(() => null);
+  if (d?.outbox) { mailHtml = d.outbox.map((m) => m.html || null); mailRun = d.run_id; if (last) mails(last); }
 }
 
 function exp(d) {
@@ -393,7 +404,7 @@ const post = (p, o) => call(p, { method: 'POST', headers: { 'content-type': 'app
 const loadHist = async () => { const h = await call('/api/history'); hist = h.runs ?? []; histRuns(); };
 const show = (t) => { document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's-' + t));
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); history.replaceState(null, '', '#' + t); scrollTo(0, 0);
-  if (t === 'score') loadScore(); if (t === 'reply') loadInbox(); };
+  if (t === 'score') loadScore(); if (t === 'reply') loadInbox(); if (t === 'mail') loadMailHtml(); };
 const refresh = async () => {
   if (!runId || last?.demo) return;
   const d = await call('/api/status?run_id=' + runId);
