@@ -568,9 +568,11 @@ function composeOptions(d) {
   }).join('');
   if (keep && [...sel.options].some((o) => o.value === keep && !o.disabled)) sel.value = keep;
   else sel.value = ([...sel.options].find((o) => !o.disabled) || {}).value ?? '';
-  const off = !d || d.demo || d.rejected;
-  ['cto', 'ctpl', 'csub', 'cmsg', 'cprev', 'csend'].forEach((id) => { $(id).disabled = off; });
-  $('cnote').textContent = d?.demo ? 'You are looking at the sample data, which never sends email. Upload a roster of your own to email its creators.' : !d ? 'Upload a roster first.' : '';
+  const off = !d || d.rejected;
+  ['cto', 'ctpl', 'csub', 'cmsg', 'cprev'].forEach((id) => { $(id).disabled = off; });
+  $('csend').disabled = off || !!d.demo;
+  $('cnote').innerHTML = d?.demo ? 'This is the <b>sample campaign</b>, so you can try everything here and preview the emails, but <b>Send is switched off</b>. <button class="alt" data-live style="padding:.25rem .8rem;font-size:.82rem">Switch to my latest run</button>'
+    : !d ? 'No campaign yet. <button class="alt" data-go="upload" style="padding:.25rem .8rem;font-size:.82rem">Upload a roster</button>' : '';
 }
 const applyTpl = () => {
   const i = cinv(); if (!i) return;

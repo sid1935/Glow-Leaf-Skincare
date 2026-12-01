@@ -477,6 +477,10 @@ test('Email clients: personal email to a creator, with safeguards', async () => 
     const demoRun = (await call(demoApi, 'POST')).json;
     const d = await call(sendApi, 'POST', { json: { run_id: demoRun.run_id, invite_id: 'DEMO-001', message: 'hi' } });
     assert.equal(d.code, 400);
+    // ...but previewing on the sample campaign is allowed
+    const dp = await call(sendApi, 'POST', { json: { run_id: demoRun.run_id, invite_id: 'DEMO-001', message: 'hi', preview: true } });
+    assert.equal(dp.code, 200);
+    assert.match(dp.json.html, /A note for you, Riya/);
   } finally { delete globalThis.__mailTransport; delete process.env.GMAIL_USER; }
 });
 
