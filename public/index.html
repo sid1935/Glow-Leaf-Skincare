@@ -136,8 +136,8 @@
   <h2>Upload a roster</h2>
   <p class="lead">An .xlsx file with a <b>Creators</b> sheet (creator_id, name, email, niche, standard_fee, max_fee) and an <b>Invitations</b> sheet (invite_id, creator_id, campaign, deliverables, post_deadline, manager_email). Nothing is sent to creators if the file has a problem.</p>
   <div class="card">
-    <div class="row"><input type="file" id="file" accept=".xlsx"><button id="up">Preview</button></div>
-    <p class="mut">Preview checks the file and shows exactly who will get which offer. Nothing is sent until you confirm.</p>
+    <div class="row"><input type="file" id="file" accept=".xlsx" aria-label="Roster file (.xlsx)"><button id="upsend">Upload &amp; send</button><button class="alt" id="up">Preview</button></div>
+    <p class="mut"><b>Upload &amp; send</b> checks the file and starts outreach straight away. <b>Preview</b> first shows exactly who will get which offer, and sends nothing until you confirm.</p>
     <div id="prev"></div>
     <p class="mut">No file handy? Load a scripted sample campaign that shows every outcome. Nothing real is sent.</p>
     <button class="alt" id="demo">Load sample data</button>
@@ -501,6 +501,13 @@ document.addEventListener('change', (e) => { if (e.target.id === 'mf' && last) m
 $('demo').onclick = loadDemo;
 const pick = () => { const f = $('file').files[0]; if (!f) { $('msg').innerHTML = '<p class="err">Choose an .xlsx file first.</p>'; return null; } const fd = new FormData(); fd.append('file', f); return fd; };
 $('file').onchange = () => { $('prev').innerHTML = ''; };
+$('upsend').onclick = async () => {
+  const fd = pick(); if (!fd) return;
+  $('prev').innerHTML = ''; $('upsend').disabled = true;
+  const d = await call('/api/upload', { method: 'POST', body: fd });
+  $('upsend').disabled = false;
+  if (d.run_id && !d.rejected) { render(d); loadHist(); show('dash'); } // a rejected file stays here with its errors listed
+};
 $('up').onclick = async () => {
   const fd = pick(); if (!fd) return;
   const d = await call('/api/upload?preview=1', { method: 'POST', body: fd });
