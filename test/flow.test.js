@@ -168,3 +168,20 @@ test('hostile tone and Hinglish are understood by the fallback', () => {
   assert.equal(heuristic('email mat bhejo please').intent, 'optout');
   assert.equal(heuristic('no other skincare brands for 3 months').intent, 'special_request');
 });
+
+test('real delivery sends to real addresses only, never to reserved test domains', async () => {
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { calls.push(JSON.parse(o.body)); return { ok: true, status: 200 }; };
+  process.env.RESEND_API_KEY = 'k'; process.env.EMAIL_FROM = 'Glowleaf <hi@glowleaf.test>';
+  try {
+    const c = [creators[0], ['C100', 'Real', 'real.person@gmail.com', 'x', 1000, 2000], ['C101', 'Fake', 'fake@example.com', 'x', 1000, 2000]];
+    const run = (await up(xlsx(c, [inv('INV-050', 'C100', 'boss@gmail.com'), inv('INV-051', 'C101', 'boss@gmail.com')]))).json;
+    assert.deepEqual(calls.map((x) => x.to), ['real.person@gmail.com']);
+    assert.equal(calls[0].from, 'Glowleaf <hi@glowleaf.test>');
+    assert.ok(run.outbox.find((m) => m.to === 'real.person@gmail.com').sent);
+    assert.match(run.outbox.find((m) => m.to === 'fake@example.com').error, /reserved/);
+  } finally {
+    globalThis.fetch = realFetch; delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM;
+  }
+});
