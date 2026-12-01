@@ -8,7 +8,7 @@ export default async (req, res) => {
   try {
     if (req.method === 'GET') {
       // The sample campaign never changes, so let Vercel's edge serve it instantly; refresh it quietly in the background.
-      res.setHeader('cache-control', 'public, s-maxage=300, stale-while-revalidate=86400');
+      res.setHeader('cache-control', 'public, s-maxage=60, stale-while-revalidate=86400');
       return send(res, 200, publicView(await cachedDemo()));
     }
     if (req.method === 'POST') return send(res, 200, publicView(await demo()));

@@ -240,7 +240,7 @@ const replies = (d) => d.invites.flatMap((i) => i.events.filter((e) => e.why?.st
   invite: i.invite_id, creator: i.creator, at: e.at, text: e.what.replace(/^Creator replied: "/, '').replace(/"$/, ''), read: e.why.replace('Read as: ', ''), i })));
 const kind = (s) => s.startsWith('asked for') ? 'fee ask' : s.replace('_', ' ');
 const hinglish = (s) => /[ऀ-ॿ]|\b(haan|han ji|theek|thik|chalega|ho jayega|nahi|nahin|bilkul|mat bhejo|kar do|karo)\b/i.test(s);
-const mailKind = (m) => m.kind === 'report' ? 'report' : m.subject.startsWith('ESCALATION') ? 'escalation' : m.subject === 'Creator outreach summary' ? 'summary' : /Reminder:/.test(m.subject) ? 'reminder' : /Collaboration offer/.test(m.subject) ? 'offer' : m.subject.includes('rejected') ? 'file error' : 'reply';
+const mailKind = (m) => m.kind === 'manual' ? 'personal note' : m.kind === 'report' ? 'report' : m.subject.startsWith('ESCALATION') ? 'escalation' : m.subject === 'Creator outreach summary' ? 'summary' : /Reminder:/.test(m.subject) ? 'reminder' : /Collaboration offer/.test(m.subject) ? 'offer' : m.subject.includes('rejected') ? 'file error' : 'reply';
 const mailState = (m) => m.sent ? 'delivered' : m.error ? (m.error.startsWith('skipped') ? 'skipped (test address)' : 'failed') : 'recorded only';
 
 // ---- renderers ----
@@ -509,6 +509,7 @@ $('chips').onclick = (e) => { if (e.target.classList.contains('chip')) { $('body
 document.addEventListener('click', async (e) => {
   const go = e.target.closest('[data-go]'); if (go) return show(go.dataset.go);
   if (e.target.closest('[data-live]')) return loadLive();
+  if (e.target.closest('[data-reset]')) { render(await post('/api/demo')); loadHist(); return; } // play the sample campaign again from scratch
   if (e.target.closest('[data-demo]')) return loadDemo();
   const b = e.target.closest('button[data-r]'); if (!b) return;
   const id = b.dataset.i, n = document.getElementById('n-' + id);
@@ -570,8 +571,8 @@ function composeOptions(d) {
   else sel.value = ([...sel.options].find((o) => !o.disabled) || {}).value ?? '';
   const off = !d || d.rejected;
   ['cto', 'ctpl', 'csub', 'cmsg', 'cprev'].forEach((id) => { $(id).disabled = off; });
-  $('csend').disabled = off || !!d.demo;
-  $('cnote').innerHTML = d?.demo ? 'This is the <b>sample campaign</b>, so you can try everything here and preview the emails, but <b>Send is switched off</b>. <button class="alt" data-live style="padding:.25rem .8rem;font-size:.82rem">Switch to my latest run</button>'
+  $('csend').disabled = off;
+  $('cnote').innerHTML = d?.demo ? 'This is the <b>sample campaign</b>. Send works here too, but the sample creators have fake addresses, so emails are only <b>recorded</b> (see the Emails tab), never delivered. <button class="alt" data-live style="padding:.25rem .8rem;font-size:.82rem">Switch to my latest run</button> <button class="alt" data-reset style="padding:.25rem .8rem;font-size:.82rem">Reset sample data</button>'
     : !d ? 'No campaign yet. <button class="alt" data-go="upload" style="padding:.25rem .8rem;font-size:.82rem">Upload a roster</button>' : '';
 }
 const applyTpl = () => {
@@ -596,7 +597,7 @@ $('cprev').onclick = async () => {
 };
 $('csend').onclick = async () => {
   const i = cinv(); if (!i) return;
-  if (!confirm(`Send this email to ${i.creator} <${i.email}>?`)) return;
+  if (!confirm(last?.demo ? `Record this sample email to ${i.creator}? Nothing is really sent.` : `Send this email to ${i.creator} <${i.email}>?`)) return;
   $('csend').disabled = true;
   const { ok, d } = await composeCall(false);
   $('csend').disabled = false;

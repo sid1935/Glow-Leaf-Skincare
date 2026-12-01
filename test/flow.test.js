@@ -476,8 +476,15 @@ test('Email clients: personal email to a creator, with safeguards', async () => 
     // sample data never sends
     const demoRun = (await call(demoApi, 'POST')).json;
     const d = await call(sendApi, 'POST', { json: { run_id: demoRun.run_id, invite_id: 'DEMO-001', message: 'hi' } });
-    assert.equal(d.code, 400);
-    // ...but previewing on the sample campaign is allowed
+    // the sample campaign accepts the send, but only records it: nothing is ever delivered
+    assert.equal(d.code, 200);
+    assert.match(d.json.state, /recorded only \(sample data/);
+    assert.equal(sent.filter((o) => /creators\.test/.test(o.to)).length, 0, 'sample emails must never be delivered');
+    assert.equal(d.json.run.demo, true);
+    assert.equal(d.json.run.outbox.filter((m) => m.kind === 'manual').length, 1);
+    // creators who opted out are still locked on the sample (DEMO-006 asked not to be emailed)
+    assert.equal((await call(sendApi, 'POST', { json: { run_id: demoRun.run_id, invite_id: 'DEMO-006', message: 'hi' } })).code, 409);
+    // previewing works too
     const dp = await call(sendApi, 'POST', { json: { run_id: demoRun.run_id, invite_id: 'DEMO-001', message: 'hi', preview: true } });
     assert.equal(dp.code, 200);
     assert.match(dp.json.html, /A note for you, Riya/);
