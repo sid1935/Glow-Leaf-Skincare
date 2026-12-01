@@ -21,3 +21,6 @@ Emails are recorded in the outbox (not delivered). Subjects: `[INV-001] ...`, `E
 
 ## Dev
 `npm install && npm test`
+
+## Deployment
+Live at https://glow-leaf-skincare.vercel.app. The Vercel project is connected to this repository, so every push to `main` deploys automatically.
