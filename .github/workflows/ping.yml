@@ -10,4 +10,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Visit the status endpoint
-        run: curl -sS --max-time 40 -w '\nHTTP %{http_code}\n' https://glow-leaf-skincare.vercel.app/api/status || true
+        run: curl -sS -o /dev/null --max-time 40 -w 'HTTP %{http_code}
+' https://glow-leaf-skincare.vercel.app/api/status || true
